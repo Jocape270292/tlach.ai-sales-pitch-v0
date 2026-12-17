@@ -32,3 +32,11 @@ Versión vigente para locución, subtítulos y texto «Ver guion». El handover 
 - Conservar la misma voz original en ambos clips: español de México, preset Puck según el handover. Reutilizar la configuración real del render original si está disponible. Si no se puede recuperar esa voz, avisar y no sustituirla sin aprobación.
 - Lectura firme, decidida, sobria y neutral. Sin calidez añadida, sonrisa audible ni entusiasmo de vendedor. Tampoco sonar duro o robótico. Mismo timbre y acento; cambiar la interpretación, no el locutor.
 - Usar frases con final claro, pausas para leer los mensajes y énfasis en los cambios de estado. No acelerar la voz; ajustar los cortes a la locución. Volver a sincronizar subtítulos y «Ver guion» con el nuevo audio.
+
+## Corrección de montaje · Demo 1, documentos sin cantidad
+
+En locución, subtítulos, «Ver guion» y todos los cuadros del demo de colocación, usa «documentos» sin fijar una cantidad. La locución antigua dice «Ella sube sus cuatro documentos desde el celular» alrededor de 00:10–00:13; no reutilices esa toma. Usa el bloque Alta de arriba.
+
+- WhatsApp (`07b-wa-agente-check-listo`): «Envié mis documentos para Ámsterdam 73» y «Revisé los documentos de Daniela. El Check está listo para que lo revises».
+- Panel e historial (`08a-colocacion-candidato-documentos-validados`): «Daniela Ruiz Calderón envió sus documentos», sin «(4 archivos)».
+- Revisa también las transiciones de estas pantallas. En el render final, no debe verse ni oírse «4 documentos», «cuatro documentos» ni un conteo equivalente. No cambies el demo de administración ni el límite comercial de Checks de Tu Renta Pro.
