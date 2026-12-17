@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tlach.ai · Revisión V2 de Demos (Ámsterdam 73)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #111111;
+      --navy: #1F3A5F;
+      --slate: #4A5E6B;
+      --teal: #195C51;
+      --terra: #8C563C;
+      --surface: rgba(255, 255, 255, 0.88);
+      --border: rgba(17, 17, 17, 0.10);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(135deg, #F2E1CF 0%, #F5EBE1 48%, #E1ECF4 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .wordmark {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .subtitle-tag {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate);
+    }
+    .status-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: 2px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 18px 42px rgba(17, 24, 39, 0.07);
+      overflow: hidden;
+    }
+    .player-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .player-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .player-meta {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--slate);
+      font-weight: 500;
+    }
+    .video-shell {
+      position: relative;
+      background: #16181C;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+    }
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #16181C;
+    }
+    /* Dedicated subtitle dock BELOW video frame so subtitles NEVER cover UI text or status badges */
+    .subtitle-dock {
+      min-height: 70px;
+      padding: 12px 18px;
+      background: #111317;
+      color: #F7F8FA;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .subtitle-text {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.42;
+      font-weight: 600;
+      white-space: pre-line;
+      max-width: 660px;
+    }
+    .subtitle-text.muted {
+      color: rgba(247, 248, 250, 0.48);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .controls-bar {
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn.primary {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    .btn:hover { opacity: 0.92; }
+    .chapters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chapter-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--slate);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .chapter-btn.active {
+      background: #E4EEF6;
+      color: var(--navy);
+      border-color: var(--navy);
+    }
+    .script-card {
+      padding: 18px 20px 20px;
+    }
+    .script-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .script-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .source-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--teal);
+      background: #E6F4EE;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .cue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 495px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .cue-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .cue-item:hover {
+      border-color: rgba(31, 58, 95, 0.35);
+    }
+    .cue-item.active {
+      border-color: var(--navy);
+      background: #EFF5FA;
+    }
+    .cue-time {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+    }
+    .cue-text {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    footer {
+      margin-top: 22px;
+      font-size: 12.5px;
+      color: var(--slate);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .cue-list { max-height: 360px; }
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 18px 12px 40px; }
+      .player-head { padding: 14px; }
+      .controls-bar { padding: 12px 14px 16px; }
+      .script-card { padding: 14px; }
+      .subtitle-dock { min-height: 76px; padding: 10px 12px; }
+      .subtitle-text { font-size: 14px; }
+      .cue-item { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <a class="wordmark" href="/tlach-demo-inmobiliarias-adelanto.html">tlach.ai</a>
+        <span class="subtitle-tag">Revisión de montaje V2 · Ámsterdam 73, Condesa · $24,500 MXN/mes</span>
+      </div>
+      <span class="status-note">Copias de revisión (originales y deck sin sustituir)</span>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Seleccionar demo de revisión">
+      <button id="tab-col" class="tab-btn" role="tab" aria-selected="true" aria-controls="player-panel" data-demo="col">
+        Demo 01 · Colocación (Revisión V2 · 56.4 s)
+      </button>
+      <button id="tab-adm" class="tab-btn" role="tab" aria-selected="false" aria-controls="player-panel" data-demo="adm">
+        Demo 02 · Administración (Revisión V2 · 50.4 s)
+      </button>
+    </div>
+
+    <section id="player-panel" class="grid" aria-live="polite">
+      <article class="card">
+        <div class="player-head">
+          <div>
+            <h1 id="demo-title" class="player-title">Demo 01 · Colocación (Revisión V2)</h1>
+            <p id="demo-meta" class="player-meta">1280×720 · 24 fps · Voz Puck (es-MX) · Subtítulos sincronizados desde VTT</p>
+          </div>
+          <span id="time-readout" class="status-note" style="font-variant-numeric: tabular-nums;">00:00.0 / 00:56.4</span>
+        </div>
+
+        <div class="video-shell">
+          <video id="demo-video" controls playsinline preload="metadata" crossorigin="anonymous">
+            <source id="video-src" src="/assets/demos/demo-colocacion-v2-rev.mp4" type="video/mp4" />
+            <track id="video-track" kind="subtitles" srclang="es" label="Español (V2)" src="/assets/demos/demo-colocacion-v2-rev.vtt" />
+          </video>
+        </div>
+
+        <div class="subtitle-dock" aria-label="Subtítulo activo">
+          <p id="subtitle-text" class="subtitle-text muted">Reproduce el video o elige un capítulo para revisar sincronía y subtítulos.</p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="action-row">
+            <div class="btn-group">
+              <button id="btn-toggle-sub" class="btn primary" type="button" aria-pressed="true">Subtítulos: Activos</button>
+              <button id="btn-toggle-script" class="btn" type="button" aria-expanded="true" aria-controls="script-box">Ver guion</button>
+            </div>
+            <div class="btn-group">
+              <a id="dl-mp4" class="btn" href="/assets/demos/demo-colocacion-v2-rev.mp4" download>Descargar MP4</a>
+              <a id="dl-vtt" class="btn" href="/assets/demos/demo-colocacion-v2-rev.vtt" download>Descargar VTT</a>
+            </div>
+          </div>
+
+          <div id="chapter-list" class="chapters" aria-label="Capítulos de revisión"></div>
+        </div>
+      </article>
+
+      <aside id="script-box" class="card script-card" aria-label="Guion sincronizado desde VTT">
+        <div class="script-head">
+          <h2>Ver guion</h2>
+          <span id="cue-count" class="source-tag">Cargando VTT…</span>
+        </div>
+        <div id="cue-list" class="cue-list"></div>
+      </aside>
+    </section>
+
+    <footer>
+      <span>Fuente única de subtítulos y «Ver guion»: archivos <code>.vtt</code> generados desde los tiempos reales de audio.</span>
+      <a href="/tlach-demo-inmobiliarias-adelanto.html" style="color: var(--navy); font-weight: 700; text-decoration: none;">Abrir deck actual (sin modificar) →</a>
+    </footer>
+  </main>
+
+  <script>
+    const DEMOS = {
+      col: {
+        title: "Demo 01 · Colocación (Revisión V2)",
+        meta: "demo-colocacion-v2-rev.mp4 · 1280×720 · 24 fps · 56.4 s · Voz Puck (es-MX)",
+        mp4: "/assets/demos/demo-colocacion-v2-rev.mp4",
+        vtt: "/assets/demos/demo-colocacion-v2-rev.vtt",
+        duration: 56.4,
+        chapters: [
+          { label: "01 · Alta WA", t: 0.0 },
+          { label: "01b · Enlace recibido (P1)", t: 10.2 },
+          { label: "02 · Check y aviso (P2)", t: 15.4 },
+          { label: "03 · Firma 1/2 → 2/2", t: 26.8 },
+          { label: "04 · Autorización y horario (P3)", t: 37.4 },
+          { label: "05 · Entrega → Renta activa", t: 47.0 },
+        ],
+      },
+      adm: {
+        title: "Demo 02 · Administración (Revisión V2)",
+        meta: "demo-administracion-v2-rev.mp4 · 1280×720 · 24 fps · 50.4 s · Voz Puck (es-MX)",
+        mp4: "/assets/demos/demo-administracion-v2-rev.mp4",
+        vtt: "/assets/demos/demo-administracion-v2-rev.vtt",
+        duration: 50.4,
+        chapters: [
+          { label: "01 · Recordatorio", t: 0.0 },
+          { label: "02 · Cobro y comprobante", t: 8.3 },
+          { label: "03 · Incidencia Ámsterdam 73", t: 20.6 },
+          { label: "04 · Aprobación visita", t: 28.6 },
+          { label: "05 · Historial y cierre V2", t: 37.5 },
+        ],
+      },
+    };
+
+    function parseVttTime(str) {
+      const p = str.trim().split(":");
+      if (p.length === 3) return Number(p[0]) * 3600 + Number(p[1]) * 60 + Number(p[2]);
+      return Number(p[0]) * 60 + Number(p[1]);
+    }
+
+    function parseVtt(raw) {
+      const blocks = raw.replace(/\r/g, "").split(/\n\n+/);
+      const cues = [];
+      for (const b of blocks) {
+        const lines = b.split("\n").map((l) => l.trim()).filter(Boolean);
+        const tsIdx = lines.findIndex((l) => l.includes("-->"));
+        if (tsIdx === -1) continue;
+        const [a, c] = lines[tsIdx].split("-->");
+        const start = parseVttTime(a);
+        const end = parseVttTime(c);
+        const text = lines.slice(tsIdx + 1).join("\n");
+        if (text) cues.push({ start, end, text });
+      }
+      return cues;
+    }
+
+    function fmtClock(sec) {
+      const s = Math.max(0, sec || 0);
+      const m = Math.floor(s / 60);
+      const r = s - m * 60;
+      return `${String(m).padStart(2, "0")}:${r < 10 ? "0" : ""}${r.toFixed(1)}`;
+    }
+
+    const video = document.getElementById("demo-video");
+    const subText = document.getElementById("subtitle-text");
+    const cueListEl = document.getElementById("cue-list");
+    const cueCountEl = document.getElementById("cue-count");
+    const chapListEl = document.getElementById("chapter-list");
+    const titleEl = document.getElementById("demo-title");
+    const metaEl = document.getElementById("demo-meta");
+    const timeEl = document.getElementById("time-readout");
+    const dlMp4 = document.getElementById("dl-mp4");
+    const dlVtt = document.getElementById("dl-vtt");
+    const btnSub = document.getElementById("btn-toggle-sub");
+    const btnScript = document.getElementById("btn-toggle-script");
+    const scriptBox = document.getElementById("script-box");
+
+    let currentKey = "col";
+    let cues = [];
+    let subtitlesOn = true;
+
+    async function loadDemo(key) {
+      currentKey = key;
+      const cfg = DEMOS[key];
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.demo === key));
+      });
+      titleEl.textContent = cfg.title;
+      metaEl.textContent = cfg.meta;
+      dlMp4.href = cfg.mp4;
+      dlVtt.href = cfg.vtt;
+      timeEl.textContent = `00:00.0 / ${fmtClock(cfg.duration)}`;
+
+      video.pause();
+      video.src = cfg.mp4;
+      const oldTrack = video.querySelector("track");
+      if (oldTrack) oldTrack.remove();
+      const tr = document.createElement("track");
+      tr.kind = "subtitles";
+      tr.srclang = "es";
+      tr.label = "Español (V2)";
+      tr.src = cfg.vtt;
+      video.appendChild(tr);
+      // Keep native track hidden by default so our dedicated non-overlapping subtitle dock renders cleanly
+      video.addEventListener("loadedmetadata", () => {
+        for (const t of video.textTracks) t.mode = "hidden";
+      }, { once: true });
+      video.load();
+
+      // Render chapters
+      chapListEl.innerHTML = "";
+      cfg.chapters.forEach((ch, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chapter-btn" + (idx === 0 ? " active" : "");
+        b.dataset.time = String(ch.t);
+        b.textContent = ch.label;
+        b.addEventListener("click", () => {
+          video.currentTime = ch.t;
+          syncUI();
+        });
+        chapListEl.appendChild(b);
+      });
+
+      // Fetch VTT -> single source of truth for BOTH subtitles & "Ver guion"
+      cueCountEl.textContent = "Cargando VTT…";
+      const resp = await fetch(cfg.vtt);
+      const raw = await resp.text();
+      cues = parseVtt(raw);
+      cueCountEl.textContent = `${cues.length} entradas · VTT`;
+
+      cueListEl.innerHTML = "";
+      cues.forEach((cue, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cue-item";
+        btn.dataset.idx = String(i);
+        btn.innerHTML = `<span class="cue-time">${fmtClock(cue.start)}</span><span class="cue-text"></span>`;
+        btn.querySelector(".cue-text").textContent = cue.text.replace(/\n/g, " ");
+        btn.addEventListener("click", () => {
+          video.currentTime = cue.start + 0.02;
+          syncUI();
+        });
+        cueListEl.appendChild(btn);
+      });
+
+      syncUI();
+    }
+
+    function syncUI() {
+      const t = video.currentTime || 0;
+      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : DEMOS[currentKey].duration;
+      timeEl.textContent = `${fmtClock(t)} / ${fmtClock(dur)}`;
+
+      // Active cue from VTT
+      const activeIdx = cues.findIndex((c) => t >= c.start - 0.04 && t <= c.end + 0.08);
+      if (!subtitlesOn) {
+        subText.className = "subtitle-text muted";
+        subText.textContent = "Subtítulos ocultos.";
+      } else if (activeIdx >= 0) {
+        subText.className = "subtitle-text";
+        subText.textContent = cues[activeIdx].text;
+      } else {
+        subText.className = "subtitle-text muted";
+        subText.textContent = t < 0.2 ? "Reproduce el video o elige una línea del guion." : "—";
+      }
+
+      document.querySelectorAll(".cue-item").forEach((el) => {
+        const isAct = Number(el.dataset.idx) === activeIdx;
+        el.classList.toggle("active", isAct);
+      });
+
+      // Highlight current chapter
+      const chaps = DEMOS[currentKey].chapters;
+      let chIdx = 0;
+      for (let i = 0; i < chaps.length; i++) {
+        if (t + 0.05 >= chaps[i].t) chIdx = i;
+      }
+      document.querySelectorAll(".chapter-btn").forEach((el, i) => {
+        el.classList.toggle("active", i === chIdx);
+      });
+    }
+
+    video.addEventListener("timeupdate", syncUI);
+    video.addEventListener("seeked", syncUI);
+    video.addEventListener("loadedmetadata", syncUI);
+
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => loadDemo(b.dataset.demo));
+    });
+
+    btnSub.addEventListener("click", () => {
+      subtitlesOn = !subtitlesOn;
+      btnSub.setAttribute("aria-pressed", String(subtitlesOn));
+      btnSub.textContent = subtitlesOn ? "Subtítulos: Activos" : "Subtítulos: Ocultos";
+      btnSub.classList.toggle("primary", subtitlesOn);
+      syncUI();
+    });
+
+    btnScript.addEventListener("click", () => {
+      const visible = scriptBox.style.display !== "none";
+      scriptBox.style.display = visible ? "none" : "";
+      btnScript.setAttribute("aria-expanded", String(!visible));
+    });
+
+    // Support URL param ?demo=adm
+    const initDemo = new URLSearchParams(location.search).get("demo") === "adm" ? "adm" : "col";
+    loadDemo(initDemo);
+  </script>
+</body>
+</html>
