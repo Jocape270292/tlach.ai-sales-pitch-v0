@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tlach.ai · Demo 01 Colocación V2 (Revisión)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #111111;
+      --accent: #1F3A5F;
+      --muted: #4A5E6B;
+      --kicker: #8C563C;
+      --green: #195C51;
+      --surface: rgba(255, 255, 255, 0.90);
+      --border: rgba(31, 58, 95, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(128deg, #F2E1CF 0%, #EBE6DF 50%, #E1ECF4 100%);
+      padding: 28px 20px 44px;
+    }
+    main {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 36px;
+      box-shadow: 0 24px 60px rgba(17, 24, 39, 0.08);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .wordmark {
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--kicker);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .sub {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .video-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #111111;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 42px rgba(17, 29, 44, 0.14);
+      margin-bottom: 20px;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #111111;
+    }
+    video::cue {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      font-size: 0.92em;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: rgba(17, 24, 39, 0.82);
+    }
+    .chapters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .chap-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .chap-btn:hover,
+    .chap-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+    .meta span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .meta strong {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    a.btn, button.btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+    a.btn.primary, button.btn.primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .script-panel {
+      display: none;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-top: 6px;
+    }
+    .script-panel.open {
+      display: block;
+    }
+    .script-panel h2 {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--kicker);
+    }
+    .cue-row {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .cue-row:hover {
+      background: rgba(31, 58, 95, 0.05);
+    }
+    .cue-row.active {
+      background: #DDEAF0;
+    }
+    .cue-time {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      padding-top: 2px;
+    }
+    .cue-text {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    @media (max-width: 720px) {
+      main { padding: 22px 18px; }
+      .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cue-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="wordmark">tlach.ai</div>
+      <div class="kicker">Revisión V2 · Sin publicar en deck</div>
+    </header>
+    <h1>Demo 01 · Colocación (V2)</h1>
+    <p class="sub">Caso único: Ámsterdam 73, Condesa · Mariana, Daniela y $24,500 MXN al mes. Plano general inicial, acercamiento al plano completo en WhatsApp con pausa de lectura, corte directo al panel «Ámsterdam 73» con acercamiento a «En revisión» y locución V2 sobria (<code>Puck · es-MX</code>).</p>
+
+    <div class="video-shell">
+      <video id="demo-video" controls preload="auto" playsinline>
+        <source src="/assets/demos/demo-colocacion-v2.mp4" type="video/mp4" />
+        <track kind="subtitles" srclang="es-MX" label="Español (México)" src="/assets/demos/demo-colocacion-v2.vtt" default />
+      </video>
+    </div>
+
+    <div class="chapters" aria-label="Saltar a escena">
+      <button class="chap-btn active" type="button" data-seek="0">00:00 · Plano general</button>
+      <button class="chap-btn" type="button" data-seek="3.6">00:03 · Confirmación WA (quieto)</button>
+      <button class="chap-btn" type="button" data-seek="8.2">00:08 · Corte a Panel «En revisión»</button>
+      <button class="chap-btn" type="button" data-seek="14.8">00:14 · Check</button>
+      <button class="chap-btn" type="button" data-seek="26.2">00:26 · Firma</button>
+      <button class="chap-btn" type="button" data-seek="35.8">00:35 · Entrega</button>
+      <button class="chap-btn" type="button" data-seek="43.2">00:43 · Renta activa</button>
+    </div>
+
+    <div class="meta">
+      <div><span>Archivo nuevo</span><strong>demo-colocacion-v2.mp4</strong></div>
+      <div><span>Video</span><strong>1280×720 · 24 fps · H.264</strong></div>
+      <div><span>Voz original</span><strong>Puck · es-MX · 1.00×</strong></div>
+      <div><span>Duración</span><strong>52.8 s · -16 LUFS</strong></div>
+    </div>
+
+    <div class="actions">
+      <button id="toggle-script" class="btn primary" type="button" aria-expanded="false" aria-controls="script-panel">Ver guion</button>
+      <a class="btn" href="/assets/demos/demo-colocacion-v2.mp4" download>Descargar MP4 V2</a>
+      <a class="btn" href="/assets/demos/demo-colocacion-v2.vtt" download>Descargar subtítulos VTT</a>
+      <a class="btn" href="/muestra-voz-v2.html">Muestra de voz V2</a>
+      <a class="btn" href="/tlach-demo-inmobiliarias-adelanto.html">Presentación original (intacta)</a>
+    </div>
+
+    <section id="script-panel" class="script-panel" aria-label="Guion V2 sincronizado">
+      <h2>Guion V2 · Demo 01 Colocación</h2>
+      <div class="cue-row" data-start="0.45" data-end="5.51">
+        <div class="cue-time">00:00 · Alta</div>
+        <p class="cue-text">Mariana le pide a Tlachito por WhatsApp que agregue a Daniela a la renta de Ámsterdam 73.</p>
+      </div>
+      <div class="cue-row" data-start="8.35" data-end="12.85">
+        <div class="cue-time">00:08 · Panel</div>
+        <p class="cue-text">La candidatura aparece en el panel y Daniela recibe el enlace para subir sus documentos.</p>
+      </div>
+      <div class="cue-row" data-start="15.35" data-end="24.21">
+        <div class="cue-time">00:15 · Check</div>
+        <p class="cue-text">Cuando Daniela termina, el Check reúne lo que se pudo verificar y avisa a Mariana. Así, ella y el propietario tienen información para decidir si avanzan.</p>
+      </div>
+      <div class="cue-row" data-start="26.75" data-end="34.49">
+        <div class="cue-time">00:26 · Firma</div>
+        <p class="cue-text">Una vez que eligen a Daniela, preparan el contrato por $24,500 al mes. Ella y el propietario firman desde su celular.</p>
+      </div>
+      <div class="cue-row" data-start="36.20" data-end="41.12">
+        <div class="cue-time">00:36 · Entrega</div>
+        <p class="cue-text">Tlachito propone horarios de entrega, Mariana autoriza enviarlos y Daniela elige uno.</p>
+      </div>
+      <div class="cue-row" data-start="43.55" data-end="47.09">
+        <div class="cue-time">00:43 · Activa</div>
+        <p class="cue-text">Cuando completan la entrega, la renta queda activa en la misma ficha.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const video = document.getElementById("demo-video");
+    const toggleBtn = document.getElementById("toggle-script");
+    const scriptPanel = document.getElementById("script-panel");
+    const chapBtns = Array.from(document.querySelectorAll(".chap-btn"));
+    const cueRows = Array.from(document.querySelectorAll(".cue-row"));
+
+    toggleBtn.addEventListener("click", () => {
+      const open = scriptPanel.classList.toggle("open");
+      toggleBtn.setAttribute("aria-expanded", String(open));
+      toggleBtn.textContent = open ? "Ocultar guion" : "Ver guion";
+    });
+
+    chapBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = parseFloat(btn.dataset.seek || "0");
+        video.currentTime = t;
+        video.play().catch(() => {});
+      });
+    });
+
+    cueRows.forEach((row) => {
+      row.addEventListener("click", () => {
+        video.currentTime = parseFloat(row.dataset.start || "0");
+        video.play().catch(() => {});
+      });
+    });
+
+    video.addEventListener("timeupdate", () => {
+      const t = video.currentTime;
+      let activeIdx = 0;
+      chapBtns.forEach((b, i) => {
+        if (t >= parseFloat(b.dataset.seek || "0") - 0.05) activeIdx = i;
+      });
+      chapBtns.forEach((b, i) => b.classList.toggle("active", i === activeIdx));
+      cueRows.forEach((row) => {
+        const s = parseFloat(row.dataset.start || "0");
+        const e = parseFloat(row.dataset.end || "0");
+        row.classList.toggle("active", t >= s && t <= e + 0.35);
+      });
+    });
+  </script>
+</body>
+</html>

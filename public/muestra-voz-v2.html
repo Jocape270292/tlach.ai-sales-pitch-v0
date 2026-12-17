@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tlach.ai · Muestra de voz V2 (Cierre de Administración)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #111111;
+      --accent: #1F3A5F;
+      --muted: #4A5E6B;
+      --kicker: #8C563C;
+      --surface: rgba(255, 255, 255, 0.88);
+      --border: rgba(31, 58, 95, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(128deg, #F2E1CF 0%, #EBE6DF 50%, #E1ECF4 100%);
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+    }
+    main {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 36px 40px;
+      box-shadow: 0 24px 60px rgba(17, 24, 39, 0.08);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .wordmark {
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--kicker);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .sub {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    blockquote {
+      margin: 0 0 26px;
+      padding: 20px 22px;
+      background: #FFFFFF;
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+    audio {
+      width: 100%;
+      margin-bottom: 22px;
+      outline: none;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+      font-size: 13px;
+    }
+    .meta span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .meta strong {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    a.btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      background: #FFFFFF;
+    }
+    a.btn.primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    @media (max-width: 600px) {
+      main { padding: 26px 22px; }
+      .meta { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="wordmark">tlach.ai</div>
+      <div class="kicker">Muestra de voz · Guion V2</div>
+    </header>
+    <h1>Cierre de Administración</h1>
+    <p class="sub">Misma voz original (<code>Puck</code>, <code>es-MX</code>) con lectura más firme, decidida, sobria y neutra para aprobación antes de producir ambos demos V2.</p>
+
+    <blockquote>
+      «Así, cada pago confirmado va construyendo el historial de la renta. Si más adelante alguien solicita financiamiento, ese registro ayuda a evaluarlo.»
+    </blockquote>
+
+    <audio id="voice-sample" controls preload="auto">
+      <source src="/assets/demos/muestra-voz-admin-cierre-v2.mp3" type="audio/mpeg" />
+      <source src="/assets/demos/muestra-voz-admin-cierre-v2.wav" type="audio/wav" />
+    </audio>
+
+    <div class="meta">
+      <div><span>Voz y modelo</span><strong>Puck · es-MX (original)</strong></div>
+      <div><span>Duración real</span><strong>10.74 s · 1.00×</strong></div>
+      <div><span>Nivel</span><strong>-16 LUFS · 44.1 kHz</strong></div>
+    </div>
+
+    <div class="actions">
+      <a class="btn primary" href="/demo-colocacion-v2.html">Revisar Demo 01 · Colocación V2</a>
+      <a class="btn" href="/assets/demos/muestra-voz-admin-cierre-v2.mp3" download>Descargar MP3</a>
+      <a class="btn" href="/assets/demos/muestra-voz-admin-cierre-v2.wav" download>Descargar WAV</a>
+      <a class="btn" href="/tlach-demo-inmobiliarias-adelanto.html">Volver a la presentación</a>
+    </div>
+  </main>
+</body>
+</html>
