@@ -1,6 +1,6 @@
 {
   "name": "tlach.ai · Demo para inmobiliarias",
-  "description": "Presentación interactiva para inmobiliarias de tlach.ai sobre el Depto. 405, Tu Renta Pro y Adelanto de Comisiones.",
+  "description": "Presentación interactiva para inmobiliarias de tlach.ai sobre Ámsterdam 73, Tu Renta Pro y Adelanto de Comisiones.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
