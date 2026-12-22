@@ -23,7 +23,9 @@ test("Tlachito simulator scales adelanto answers to custom rent and reflects 10%
   assert.equal(adelanto.topic, "adelanto");
   assert.ok(adelanto.text.includes("$40,000"));
   assert.ok(adelanto.text.includes("$20,000"));
-  assert.ok(adelanto.text.includes("domiciliada"));
+  assert.ok(adelanto.text.includes("CLABE SPEI"));
+  assert.ok(adelanto.text.includes("como sea"));
+  assert.equal(adelanto.text.includes("1%"), false);
 
   const kb = getTlachitoReply("¿Cuánto gano de kickback con Pro?");
   assert.equal(kb.topic, "kickbacks");
@@ -53,10 +55,12 @@ test("Tlachito simulator answers fianzas, aval and póliza jurídica honestly an
 test("Spanish FAQ covers all critical agency objections without forbidden claims", () => {
   assert.ok(SPANISH_FAQ_ITEMS.length >= 6);
   const joined = SPANISH_FAQ_ITEMS.map((i) => `${i.question} ${i.answer}`).join(" ");
-  assert.ok(joined.includes("domiciliada"));
+  assert.ok(joined.includes("CLABE SPEI"));
+  assert.ok(joined.includes("como sea"));
   assert.ok(joined.includes("10%"));
   assert.ok(joined.includes("NOM-151"));
   assert.ok(joined.includes("primera renta del contrato"));
+  assert.equal(joined.includes("1%"), false);
   assert.equal(joined.includes("15%"), false);
   assert.equal(joined.includes("$633"), false);
 });
@@ -69,7 +73,8 @@ test("Tlachito simulator answers every Spanish FAQ question directly inside the 
   const planes = getTlachitoReply("¿Cuál es la diferencia práctica entre Tu Renta y Tu Renta Pro?");
   assert.equal(planes.topic, "planes");
   assert.ok(planes.text.includes("$4,899"));
-  assert.ok(planes.text.includes("1%"));
+  assert.ok(planes.text.includes("CLABE SPEI"));
+  assert.equal(planes.text.includes("1%"), false);
   assert.equal(planes.action?.slide, 5);
 
   const nom = getTlachitoReply("¿Qué papel tiene la constancia NOM-151?");
@@ -103,15 +108,19 @@ test("Tlachito routes natural broker commission and non-payment phrasing accurat
   assert.ok(anticipoProp.text.includes("Anticipo al propietario"));
   assert.equal(anticipoProp.action?.slide, 6);
 
-  const fee1Pct = getTlachitoReply("¿Cobran comisión al inquilino del 1%?");
-  assert.equal(fee1Pct.topic, "planes");
-  assert.ok(fee1Pct.text.includes("1% al inquilino"));
-  assert.ok(fee1Pct.action?.label.includes("0:24"));
+  const speiChoice = getTlachitoReply("¿Es obligatorio pagar por CLABE SPEI o pueden pagar como sea?");
+  assert.equal(speiChoice.topic, "cobrar");
+  assert.ok(speiChoice.text.includes("CLABE SPEI"));
+  assert.ok(speiChoice.text.includes("Stripe"));
+  assert.ok(speiChoice.text.includes("como sea"));
+  assert.equal(speiChoice.text.includes("1%"), false);
+  assert.equal(speiChoice.action?.slide, 3);
 
   const colocAction = getTlachitoReply("Agrega a Daniela a Ámsterdam 73");
   assert.ok(colocAction.action?.label.includes("0:44"));
   const cobrarAction = getTlachitoReply("¿Ya pagó la renta de este mes?");
-  assert.ok(cobrarAction.action?.label.includes("0:21"));
+  assert.equal(cobrarAction.action?.label, "Ver escena de Cobrar");
+  assert.equal(cobrarAction.action?.slide, 3);
 
   const faqTrigger = getTlachitoReply("preguntas frecuentes");
   assert.equal(faqTrigger.topic, "intro");

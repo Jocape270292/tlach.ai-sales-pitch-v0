@@ -150,26 +150,26 @@ export function CarteraModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
             <div>
               <div className="text-[12px] text-[#64748B]">Adelanto sin costo (por cierre)</div>
-              <div className="text-[22px] font-extrabold font-mono tabular-nums text-[#0F172A] mt-1">
+              <div className="text-[22px] font-extrabold tabular-nums text-[#0F172A] mt-1">
                 {formatMxn(sc.commissionSigning)} + {formatMxn(sc.commissionDelivery)}
               </div>
               <p className="text-[11.5px] text-[#64748B] m-0 mt-1">
-                50% firma + 50% entrega al domiciliar. El inquilino no lo paga.
+                50% firma + 50% entrega con CLABE SPEI (Stripe). El inquilino no lo paga.
               </p>
             </div>
             <div className="sm:border-l sm:border-[#E2E8F0] sm:pl-4">
               <div className="text-[12px] text-[#64748B]">Kickback Pro anual (10% + 10%)</div>
-              <div className="text-[22px] font-extrabold font-mono tabular-nums text-[#16A34A] mt-1">
-                ~{formatMxn(Math.round(sc.kickbackAnnualTotal))}
+              <div className="text-[22px] font-extrabold tabular-nums text-[#16A34A] mt-1">
+                ~{formatMxn(Math.round(sc.annualTotalKickback))}
               </div>
               <p className="text-[11.5px] text-[#64748B] m-0 mt-1">
-                ~{formatMxn(sc.kickbackPerProDeal, 2)} sin IVA por cierre propio o referido en Pro.
+                ~{formatMxn(sc.kickbackPerOwnDeal, true)} sin IVA por cierre propio o referido en Pro.
               </p>
             </div>
             <div className="sm:border-l sm:border-[#E2E8F0] sm:pl-4">
               <div className="text-[12px] text-[#64748B]">Financiamientos opcionales</div>
-              <div className="text-[22px] font-extrabold font-mono tabular-nums text-[#0F172A] mt-1">
-                3 × ~{formatMxn(sc.depositInstallment, 2)}
+              <div className="text-[22px] font-extrabold tabular-nums text-[#0F172A] mt-1">
+                3 × ~{formatMxn(sc.depositInstallment, true)}
               </div>
               <p className="text-[11.5px] text-[#64748B] m-0 mt-1">
                 Depósito en 3 cuotas, Renta Dividida y Anticipo (sujetos a evaluación).
@@ -182,22 +182,22 @@ export function CarteraModal({
             <div className="p-4 rounded-xl border border-[#E4E7EC]">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-[15.5px] font-bold text-[#0F172A] m-0">Tu Renta</h3>
-                <span className="text-[14px] font-bold font-mono tabular-nums text-[#0F172A]">$0 anual</span>
+                <span className="text-[14px] font-bold tabular-nums text-[#0F172A]">$0 anual</span>
               </div>
               <p className="text-[12.5px] text-[#475569] mt-1.5 m-0 leading-relaxed">
-                Expediente digital y pagos domiciliados sin costo fijo; Check individual opcional en $1,499.99.
+                Expediente digital con CLABE SPEI (Stripe) o pago libre sin costo fijo; Check individual opcional en $1,499.99.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-[#1F3A5F]/25 bg-[#F8FAFC]">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-[15.5px] font-bold text-[#0F172A] m-0">Tu Renta Pro</h3>
-                <span className="text-[13px] font-bold font-mono tabular-nums text-[#1F3A5F]">
+                <span className="text-[13px] font-bold tabular-nums text-[#1F3A5F]">
                   $4,899 contado · $5,999.99 plazos
                 </span>
               </div>
               <p className="text-[12.5px] text-[#475569] mt-1.5 m-0 leading-relaxed">
-                Hasta 4 Checks del mismo cierre, doble firma, Tlachito ilimitado, conciliación automática y 10% de
+                Hasta 4 Checks del mismo cierre, doble firma, Tlachito ilimitado, seguimiento automático y 10% de
                 kickback sin IVA.
               </p>
             </div>
@@ -205,7 +205,7 @@ export function CarteraModal({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ECEFF3]">
             <span className="text-[12px] text-[#64748B]">
-              En ambos planes aplica 1% al inquilino sobre cobro · Próximamente: línea de crédito para aliadas.
+              CLABE SPEI (Stripe) activa productos financieros; sin productos, pueden pagar como sea · Próximamente: línea de crédito para aliadas.
             </span>
 
             <button

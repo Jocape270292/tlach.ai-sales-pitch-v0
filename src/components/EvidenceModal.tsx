@@ -54,19 +54,12 @@ export function EvidenceModal({
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-[#ECEFF3] flex items-start justify-between gap-4 shrink-0">
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-[#1F3A5F] m-0">
+            <h2 id="evidence-modal-title" className="text-[19px] font-bold text-[#0F172A] tracking-tight m-0">
               {kind === "check_pdf"
-                ? `Reporte Check · ${propertyName}`
-                : kind === "receipt_pdf"
-                  ? `Comprobante conciliado · ${propertyName}`
-                  : `Evidencia de incidencia · ${propertyName}`}
-            </p>
-            <h2 id="evidence-modal-title" className="text-[19px] font-bold text-[#0F172A] tracking-tight mt-0.5 m-0">
-              {kind === "check_pdf"
-                ? "Evidencia verificada de Daniela Ruiz"
+                ? `Check de Daniela Ruiz · ${propertyName}`
                 : kind === "receipt_pdf"
                   ? `Recibo de renta · ${rTxt} MXN`
-                  : "Fuga bajo el fregadero · Reporte de Daniela"}
+                  : `Fuga bajo el fregadero · ${propertyName}`}
             </h2>
           </div>
 
@@ -103,11 +96,11 @@ export function EvidenceModal({
 
               <dl className="m-0 divide-y divide-[#ECEFF3] border-y border-[#ECEFF3] text-[13.5px]">
                 {[
-                  { label: "Identidad oficial (INE)", value: "Coincidencia biométrica verificada" },
+                  { label: "Identidad oficial (INE)", value: "INE verificada con foto real" },
                   { label: "CURP y antecedentes", value: "Validación oficial sin alertas" },
                   { label: "Comprobantes de ingresos", value: `~${incomeMin}/mes (3.4× renta mensual)` },
                   { label: "Referencias personales y previas", value: "2 referencias confirmadas" },
-                  { label: "Decisión final de aprobación", value: "Propietario Ricardo (nunca en automático)" },
+                  { label: "Quién decide", value: "El propietario (nunca en automático)" },
                 ].map((row) => (
                   <div key={row.label} className="py-3 flex flex-wrap items-center justify-between gap-2">
                     <dt className="text-[#64748B] flex items-center gap-2">
@@ -132,44 +125,46 @@ export function EvidenceModal({
                     <Receipt className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[12px] font-semibold text-[#166534]">Pago acreditado y conciliado</div>
-                    <div className="text-[24px] font-bold font-mono tabular-nums text-[#0F172A] leading-tight">
+                    <div className="text-[12px] font-semibold text-[#166534]">Transferencia SPEI acreditada</div>
+                    <div className="text-[24px] font-extrabold tracking-tight tabular-nums text-[#0F172A] leading-tight">
                       {rTxt} MXN
                     </div>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="text-[11px] text-[#64748B]">Saldo del mes</div>
-                  <div className="text-[20px] font-bold font-mono tabular-nums text-[#16A34A]">$0</div>
+                  <div className="text-[20px] font-extrabold tabular-nums text-[#16A34A]">$0</div>
                 </div>
               </div>
 
               <dl className="m-0 divide-y divide-[#ECEFF3] border-y border-[#ECEFF3] text-[13.5px]">
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Folio de conciliación</dt>
-                  <dd className="m-0 font-mono tabular-nums font-semibold text-[#0F172A]">TL-2026-0173</dd>
+                  <dt className="text-[#64748B]">Medio de pago</dt>
+                  <dd className="m-0 font-semibold text-[#0F172A] text-right">
+                    SPEI a CLABE asignada (Stripe)
+                  </dd>
+                </div>
+                <div className="py-3 flex justify-between gap-3">
+                  <dt className="text-[#64748B]">Folio</dt>
+                  <dd className="m-0 tabular-nums font-semibold text-[#0F172A]">TL-2026-0173</dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
                   <dt className="text-[#64748B]">Propiedad</dt>
                   <dd className="m-0 font-semibold text-[#0F172A]">{propertyName} · La Condesa</dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Inquilina / Propietario</dt>
-                  <dd className="m-0 font-semibold text-[#0F172A]">Daniela Ruiz · Ricardo Olvera</dd>
+                  <dt className="text-[#64748B]">Inquilina / Administración</dt>
+                  <dd className="m-0 font-semibold text-[#0F172A]">Daniela Ruiz · {agencyName}</dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Administración</dt>
-                  <dd className="m-0 font-semibold text-[#0F172A]">{agencyName}</dd>
-                </div>
-                <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Entrega de comprobante</dt>
+                  <dt className="text-[#64748B]">Comprobante</dt>
                   <dd className="m-0 font-semibold text-[#16A34A]">Enviado automático por WhatsApp</dd>
                 </div>
               </dl>
 
               <p className="text-[12.5px] text-[#475569] m-0 leading-relaxed">
-                El saldo pasa a <strong className="text-[#0F172A]">$0</strong> únicamente cuando el pago queda
-                acreditado y conciliado, guardando el respaldo en el historial de la propiedad sin captura manual.
+                El saldo cambia a <strong className="text-[#0F172A]">$0</strong> en cuanto el SPEI se acredita en la
+                CLABE del departamento, sin pedir capturas de pantalla ni capturar pagos a mano.
               </p>
             </>
           ) : (
@@ -204,9 +199,9 @@ export function EvidenceModal({
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Transparencia operativa</dt>
+                  <dt className="text-[#64748B]">Qué hace tu aprobación</dt>
                   <dd className="m-0 text-[#475569] text-right">
-                    Aprobar agenda al plomero; no es una reparación concluida.
+                    Agenda al plomero; aún no marca la reparación como terminada.
                   </dd>
                 </div>
               </dl>
@@ -245,14 +240,14 @@ export function EvidenceModal({
             <div className="flex items-center justify-between gap-3 pt-1">
               <span className="inline-flex items-center gap-1.5 text-[12px] text-[#64748B]">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Vista previa real del respaldo en WhatsApp</span>
+                <span>Así llega directo a tu WhatsApp</span>
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 rounded-lg bg-[#1F3A5F] hover:bg-[#172C49] text-white text-[13px] font-semibold transition-colors cursor-pointer"
               >
-                Volver al recorrido
+                Volver a la demo
               </button>
             </div>
           )}

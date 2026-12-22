@@ -26,7 +26,7 @@ export const TLACHITO_QUICK_PROMPTS: readonly TlachitoPromptChip[] = [
     label: "¿Cómo cobro mi comisión?",
     prompt: "¿Cómo funciona el adelanto de comisiones?",
     category: "comisiones",
-    hint: "50% al firmar y 50% al entregar llaves ($0 costo si domicilias)",
+    hint: "50% al firmar y 50% al entregar llaves ($0 costo con CLABE SPEI)",
   },
   {
     label: "¿Piden fianza o aval?",
@@ -117,13 +117,13 @@ export const SPANISH_FAQ_ITEMS: readonly FaqItem[] = [
     id: "adelanto-costo",
     question: "¿Cómo funciona el Adelanto de Comisiones sin costo?",
     answer:
-      "Sobre la comisión pactada (ejemplo Ámsterdam 73: $24,500 MXN), recibes 50% al firmar el contrato ($12,250) y 50% al entregar las llaves ($12,250). tlach adelanta tu comisión y absorbe los costos del adelanto siempre y cuando la renta esté domiciliada en tlach; el inquilino no lo paga. Sujeto a evaluación crediticia, análisis de la renta y disponibilidad.",
+      "Sobre la comisión pactada (ejemplo Ámsterdam 73: $24,500 MXN), recibes 50% al firmar el contrato ($12,250) y 50% al entregar las llaves ($12,250). tlach adelanta tu comisión a $0 costo cuando la renta se cobra en la CLABE SPEI asignada (respaldada por Stripe); el inquilino no lo paga. Si no quieren productos financieros, pueden pagar como sea. Sujeto a evaluación crediticia, análisis de la renta y disponibilidad.",
   },
   {
     id: "tu-renta-vs-pro",
     question: "¿Cuál es la diferencia práctica entre Tu Renta y Tu Renta Pro?",
     answer:
-      "Tu Renta (sin cuota anual) sirve si solo quieres ordenar el expediente, documentos e historial de pagos en una ficha. Tu Renta Pro ($4,899 MXN/año de contado) activa el piloto automático completo: hasta 4 Checks del mismo cierre, contrato y doble firma en celular, Tlachito ilimitado por WhatsApp y conciliación automática. En ambos planes aplica el 1% al inquilino sobre renta efectivamente cobrada.",
+      "Tu Renta (sin cuota anual) sirve si solo quieres ordenar el expediente, documentos e historial de pagos en una ficha. Tu Renta Pro ($4,899 MXN/año de contado) activa el piloto automático completo: hasta 4 Checks del mismo cierre, contrato y doble firma en celular, Tlachito ilimitado por WhatsApp y seguimiento automático. Para activar productos financieros la renta va por CLABE SPEI (Stripe); si no los necesitan, pueden pagar como sea.",
   },
   {
     id: "kickbacks",
@@ -264,32 +264,35 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
   }
 
   if (
-    q.includes("1%") ||
-    q.includes("uno por ciento") ||
-    (q.includes("inquilino") && (q.includes("comision") || q.includes("cobran") || q.includes("cargo")))
+    q.includes("spei") ||
+    q.includes("clabe") ||
+    q.includes("stripe") ||
+    q.includes("como sea") ||
+    q.includes("pago libre") ||
+    q.includes("pagar directo") ||
+    q.includes("obligatorio")
   ) {
     return {
-      topic: "planes",
-      text: "Tanto en Tu Renta (sin cuota anual) como en Tu Renta Pro ($4,899 MXN/año de contado) aplica el 1% al inquilino sobre la renta efectivamente cobrada. El inquilino nunca paga el Adelanto de Comisiones de tu inmobiliaria.",
-      cardTitle: "Comisión al inquilino · 1% sobre cobro",
+      topic: "cobrar",
+      text: "Para activar los productos financieros de renta (Adelanto 50/50 a $0, Depósito en 3 pagos, Renta Dividida y Anticipo al dueño), cada depa recibe una CLABE SPEI respaldada por Stripe: tu inquilino transfiere desde su banco de siempre sin mandar capturas. Si no quieren esos productos, pueden pagar como sea (directo al dueño, efectivo o lo que acuerden).",
+      cardTitle: "CLABE SPEI (Stripe) vs. Pago libre",
       cardLines: [
-        "Aplica en Tu Renta ($0 anual) y Tu Renta Pro ($4,899/año)",
-        "Solo sobre la renta efectivamente cobrada",
-        "El Adelanto de Comisiones no lo paga el inquilino",
+        "Con CLABE SPEI: activa productos + detección automática y recibo PDF",
+        "Sin productos: pueden pagar como ya lo hacen hoy, sin ataduras",
       ],
-      action: { label: "Ver demo Tu Renta vs. Pro (0:24)", action: "play_demo", slide: 5, startSec: 0 },
+      action: { label: "Ver cómo funciona Cobrar", action: "play_demo", slide: 3, startSec: 0 },
     };
   }
 
   if (q.includes("adelanto") || q.includes("comision") || q.includes("domicili") || q.includes("liquidez")) {
     return {
       topic: "adelanto",
-      text: `Sobre una renta de ${rTxt} MXN domiciliada en tlach, adelantamos tu comisión y absorbemos los costos del adelanto: cobras ${halfTxt} al firmar y ${halfTxt} al entregar las llaves (el inquilino no paga nada de esto). Además, en Tu Renta Pro ($4,899/año) ganas 10% de kickback (~$422 sin IVA) por cierre propio o referido.`,
+      text: `Sobre una renta de ${rTxt} MXN cobrada vía su CLABE SPEI en tlach (respaldada por Stripe), adelantamos tu comisión a $0 costo: cobras ${halfTxt} al firmar y ${halfTxt} al entregar las llaves (el inquilino no paga nada de esto). Si no necesitan adelantos ni financiamientos, pueden pagar como sea. Además, en Tu Renta Pro ($4,899/año) ganas 10% de kickback (~$422 sin IVA) por cierre propio o referido.`,
       cardTitle: `Comisión adelantada sin costo · ${rTxt} MXN`,
       cardLines: [
         `01 · A la firma: ${halfTxt} (50%)`,
         `02 · A la entrega: ${halfTxt} (50%)`,
-        "Extra en Pro: 10% propio + 10% referido (~$422 sin IVA)",
+        "Requiere CLABE SPEI · Extra en Pro: 10% propio + 10% referido (~$422 sin IVA)",
       ],
       action: { label: "Simular con otra renta", action: "open_calc" },
     };
@@ -298,13 +301,13 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
   if (q.includes("pago") || q.includes("cobro") || q.includes("recibo") || q.includes("saldo") || q.includes("cobrar")) {
     return {
       topic: "cobrar",
-      text: `Listo: Daniela ya realizó el pago de este mes por ${rTxt} MXN. El saldo quedó en $0 y ya le envié su comprobante automático por WhatsApp.`,
-      cardTitle: "Cobro conciliado · Ámsterdam 73",
+      text: `Listo: Daniela ya transfirió por SPEI sus ${rTxt} MXN a la CLABE única de Ámsterdam 73 (respaldada por Stripe). El saldo quedó en $0 sin pedir capturas y ya le envié su recibo por WhatsApp. Si en otra renta no quieren productos financieros, pueden pagar como sea.`,
+      cardTitle: "SPEI acreditado · Ámsterdam 73",
       cardLines: [
-        `Monto acreditado: ${rTxt} MXN`,
-        "Saldo del mes: $0 · Comprobante enviado",
+        `Monto recibido vía CLABE SPEI: ${rTxt} MXN`,
+        "Saldo del mes: $0 · Recibo enviado por WhatsApp",
       ],
-      action: { label: "Ver demo de cobranza (0:21)", action: "play_demo", slide: 3, startSec: 0 },
+      action: { label: "Ver escena de Cobrar", action: "play_demo", slide: 3, startSec: 0 },
     };
   }
 
@@ -318,12 +321,12 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
   ) {
     return {
       topic: "planes",
-      text: "Tu Renta (sin cuota anual) ordena expediente, documentos e historial de pagos en una ficha. Tu Renta Pro ($4,899 MXN/año de contado, o $5,999.99 a plazos) activa el piloto automático completo: hasta 4 Checks del mismo cierre, contrato y doble firma en celular, Tlachito ilimitado y conciliación automática. En ambos aplica el 1% al inquilino sobre renta efectivamente cobrada.",
+      text: "Tu Renta (sin cuota anual) ordena expediente, documentos e historial de pagos en una ficha. Tu Renta Pro ($4,899 MXN/año de contado, o $5,999.99 a plazos) activa el piloto automático completo: hasta 4 Checks del mismo cierre, contrato y doble firma en celular, Tlachito ilimitado y seguimiento automático. Para activar productos financieros la renta va por CLABE SPEI (Stripe); sin productos, pueden pagar como sea.",
       cardTitle: "Tu Renta vs. Tu Renta Pro",
       cardLines: [
         "Tu Renta ($0 cuota anual): orden, expediente e historial",
         "Tu Renta Pro ($4,899/año): hasta 4 Checks + Tlachito ilimitado",
-        "Check individual: $1,499.99 · 1% al inquilino en ambos",
+        "Check individual: $1,499.99 · CLABE SPEI opcional según productos",
       ],
       action: { label: "Ver demo Tu Renta vs. Pro (0:24)", action: "play_demo", slide: 5, startSec: 0 },
     };

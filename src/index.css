@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html {
@@ -18,10 +18,14 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .wa-wallpaper {
   background-color: #EFEAE2;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%238696A0' stroke-opacity='0.18' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 24h18a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H29l-6 5v-5h-1a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z'/%3E%3Cpath d='M104 26l12-10 12 10v14h-24z'/%3E%3Cpath d='M113 40v-7h6v7'/%3E%3Ccircle cx='68' cy='76' r='7'/%3E%3Cpath d='M75 76h14m-4 0v4m-5-4v3'/%3E%3Crect x='18' y='108' width='18' height='22' rx='3'/%3E%3Cpath d='M23 115h8m-8 5h8m-8 5h5'/%3E%3Ccircle cx='122' cy='116' r='9'/%3E%3Cpath d='M118 116l3 3 5-6'/%3E%3Cpath d='M72 136l2-5 2 5 5 2-5 2-2 5-2-5-5-2z'/%3E%3Cpath d='M138 66a8 8 0 1 1-11 7'/%3E%3Cpath d='M36 70l4-4 4 4'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 160px 160px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%2385959F' stroke-opacity='0.14' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 22h16a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H25l-5 4v-4h-2a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z'/%3E%3Ccircle cx='78' cy='24' r='7'/%3E%3Cpath d='M75 23h.01M81 23h.01M75 27c1.5 1.5 4.5 1.5 6 0'/%3E%3Cpath d='M132 18l11-8 11 8v13h-22z'/%3E%3Cpath d='M140 31v-6h6v6'/%3E%3Crect x='24' y='72' width='18' height='13' rx='2.5'/%3E%3Ccircle cx='33' cy='78.5' r='3'/%3E%3Cpath d='M86 68c4-4 10-4 14 0s4 10 0 14l-7 7-7-7c-4-4-4-10 0-14z'/%3E%3Cpath d='M148 76a8 8 0 1 1-11 7'/%3E%3Ccircle cx='28' cy='132' r='6'/%3E%3Cpath d='M34 132h13m-4 0v3.5m-4.5-3.5v2.5'/%3E%3Crect x='80' y='122' width='16' height='20' rx='2.5'/%3E%3Cpath d='M84 128h8m-8 4.5h8m-8 4.5h5'/%3E%3Cpath d='M140 132l3-6 3 6 6 2-6 2-3 6-3-6-6-2z'/%3E%3Cpath d='M56 102l5-5 5 5'/%3E%3Cpath d='M118 98l6 6m0-6l-6 6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 .wa-typing-dot {
@@ -73,20 +77,123 @@ video::cue {
 @keyframes story-fade {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pitch-slide-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0) scale(0.988);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes pitch-slide-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0) scale(0.988);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes pitch-stagger-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pitch-hero-zoom {
+  from {
+    transform: scale(1.055);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes pitch-counter-roll {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pitch-drawer-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .story-fade-in {
-  animation: story-fade 260ms ease-out both;
+  animation: story-fade 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pitch-enter-forward {
+  animation: pitch-slide-forward 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.pitch-enter-backward {
+  animation: pitch-slide-backward 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.pitch-stagger-1 {
+  animation: pitch-stagger-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
+}
+
+.pitch-stagger-2 {
+  animation: pitch-stagger-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+}
+
+.pitch-stagger-3 {
+  animation: pitch-stagger-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+.pitch-hero-settle {
+  animation: pitch-hero-zoom 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.pitch-counter-in {
+  animation: pitch-counter-roll 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pitch-drawer-in {
+  animation: pitch-drawer-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .wa-bubble-in {
-  animation: story-fade 200ms ease-out both;
+  animation: story-fade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -95,7 +202,52 @@ video::cue {
   }
   .wa-typing-dot,
   .story-fade-in,
+  .pitch-enter-forward,
+  .pitch-enter-backward,
+  .pitch-stagger-1,
+  .pitch-stagger-2,
+  .pitch-stagger-3,
+  .pitch-hero-settle,
+  .pitch-counter-in,
+  .pitch-drawer-in,
   .wa-bubble-in {
-    animation: none;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print,
+  header,
+  main,
+  footer {
+    display: none !important;
+  }
+  .print-modal-root {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .print-sheet-shell {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .print-sheet-body {
+    overflow: visible !important;
+    padding: 0 !important;
   }
 }

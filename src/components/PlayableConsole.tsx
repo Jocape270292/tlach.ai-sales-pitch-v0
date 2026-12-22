@@ -1,436 +1,716 @@
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
-  Calculator,
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  FileDown,
   FileText,
-  Lock,
-  Play,
+  MessageCircle,
   Receipt,
-  RotateCcw,
-  SlidersHorizontal,
+  Scale,
 } from "lucide-react";
 import { calculateRentalScenario, formatMxn } from "../deckEconomics";
 import {
+  ACTIVATION_CHECKLIST_STEPS,
+  type ActivationStepId,
+  buildVideoSyncedBeats,
+  CASE_STUDY_RENT,
+  type CobrarInteractiveKey,
+  DEMO_VIDEOS,
+  ECONOMIC_SEGMENTS,
   type EvidenceKind,
-  getPlayableStageMeta,
+  getProblemTodayContent,
   type ImmersiveState,
-  TOTAL_VIDEO_DURATION,
+  type OperationChapter,
+  ORG_OPERATION_PROFILES,
+  type PitchSlideIndex,
+  type VideoId,
 } from "../immersiveEngine";
-
-import amsterdamPhoto from "../assets/images/amsterdam_73_condesa_1797819211088.jpg";
+import { StageVideoPlayer } from "./StageVideoPlayer";
+import { CobrarInteractiveStage } from "./CobrarInteractiveStage";
+import { ProblemTodayStage } from "./ProblemTodayStage";
 
 interface PlayableConsoleProps {
   state: ImmersiveState;
+  pitchSlide: PitchSlideIndex;
+  chapters: readonly OperationChapter[];
   isBusy: boolean;
-  onTriggerNextMove: () => void;
-  onJumpToStep: (step: 1 | 2 | 3 | 4) => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  mobileMode?: boolean;
+  onAdvancePitch: () => void;
+  onPrevPitch?: () => void;
+  onApproveVisit: () => void;
+  onCobrarEvent: (eventKey: CobrarInteractiveKey) => void;
+  onVideoTime: (videoId: VideoId, currentSec: number) => void;
+  onVideoReplay: (videoId: VideoId) => void;
   onOpenEvidence: (kind: EvidenceKind) => void;
-  onOpenVideos: () => void;
-  onOpenCartera: () => void;
+  onOpenComparison: () => void;
+  onOpenVideo: (videoId?: VideoId) => void;
+  onOpenSummary: () => void;
   onOpenRegister: () => void;
-  onReset: () => void;
-  onUpdateCallContext: (
-    patch: Partial<{ agencyName: string; propertyName: string; monthlyRent: number }>
+  onSwitchToWhatsApp?: () => void;
+  onUpdateCartera: (
+    patch: Partial<{ monthlyRent: number; ownDealsPerYear: number; referredDealsPerYear: number }>
   ) => void;
 }
 
-const STEP_TABS: readonly { step: 1 | 2 | 3 | 4; label: string }[] = [
-  { step: 1, label: "1. Check" },
-  { step: 2, label: "2. Comisión 50/50" },
-  { step: 3, label: "3. Cobrar Mes 1" },
-  { step: 4, label: "4. Fuga Mes 2" },
-];
+const RENT_PRESETS = [9500, 18500, 28000, 68000] as const;
+const CINEMATIC_EASE = [0.22, 1, 0.36, 1] as const;
+
+const slideVariants = {
+  enter: (dir: number) => ({
+    opacity: 0,
+    x: dir >= 0 ? 44 : -44,
+    scale: 0.985,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+    scale: 1,
+    transition: { duration: 0.4, ease: CINEMATIC_EASE },
+  },
+  exit: (dir: number) => ({
+    opacity: 0,
+    x: dir >= 0 ? -36 : 36,
+    scale: 0.985,
+    transition: { duration: 0.22, ease: [0.4, 0, 1, 1] as const },
+  }),
+};
+
+function getVideoById(id: VideoId) {
+  return DEMO_VIDEOS.find((v) => v.id === id) ?? DEMO_VIDEOS[0];
+}
 
 export function PlayableConsole({
   state,
+  pitchSlide,
+  chapters,
   isBusy,
-  onTriggerNextMove,
-  onJumpToStep,
+  soundEnabled,
+  onToggleSound,
+  mobileMode = false,
+  onAdvancePitch,
+  onPrevPitch,
+  onApproveVisit,
+  onCobrarEvent,
+  onVideoTime,
+  onVideoReplay,
   onOpenEvidence,
-  onOpenVideos,
-  onOpenCartera,
+  onOpenComparison,
+  onOpenVideo,
+  onOpenSummary,
   onOpenRegister,
-  onReset,
-  onUpdateCallContext,
+  onSwitchToWhatsApp,
+  onUpdateCartera,
 }: PlayableConsoleProps) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const [customizeOpen, setCustomizeOpen] = useState(false);
-  const [draftAgency, setDraftAgency] = useState(state.agencyName === "Tu inmobiliaria" ? "" : state.agencyName);
-  const [draftProperty, setDraftProperty] = useState(state.propertyName);
-  const [draftRent, setDraftRent] = useState(String(state.monthlyRent));
+  const [closingTab, setClosingTab] = useState<"roi" | "alianza" | "planes" | "activation">("roi");
+  const [checkedSteps, setCheckedSteps] = useState<ActivationStepId[]>([]);
 
-  const sc = calculateRentalScenario({
+  const activeChapterIdx = Math.max(
+    0,
+    chapters.findIndex((c) => c.slide === pitchSlide)
+  );
+  const activeChapter = chapters[activeChapterIdx] ?? chapters[0];
+  const nextChapter = chapters[activeChapterIdx + 1] ?? null;
+
+  const prevIdxRef = useRef<number>(activeChapterIdx);
+  const travelDirRef = useRef<number>(1);
+  if (prevIdxRef.current !== activeChapterIdx) {
+    travelDirRef.current = activeChapterIdx > prevIdxRef.current ? 1 : -1;
+    prevIdxRef.current = activeChapterIdx;
+  }
+  const travelDir = travelDirRef.current;
+
+  // Case study scenario (always Ámsterdam 73 · $24,500/mes) — 100% homologated with videos 01-04
+  const caseSc = calculateRentalScenario({
+    monthlyRent: CASE_STUDY_RENT,
+    ownDealsPerYear: state.ownDealsPerYear,
+    referredDealsPerYear: state.referredDealsPerYear,
+  });
+
+  // User's own personalized operation scenario — showcased in Act 05 (Tu operación)
+  const userSc = calculateRentalScenario({
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
   });
 
-  const meta = getPlayableStageMeta(state);
-  const isFinished = state.playableStage === 5;
+  const userRentTxt = formatMxn(userSc.monthlyRent);
+  const caseRentTxt = formatMxn(CASE_STUDY_RENT);
 
-  const handleToggleCustomize = () => {
-    if (!customizeOpen) {
-      setDraftAgency(state.agencyName === "Tu inmobiliaria" ? "" : state.agencyName);
-      setDraftProperty(state.propertyName);
-      setDraftRent(String(state.monthlyRent));
+  const activeOrgLabel = state.orgProfileId
+    ? ORG_OPERATION_PROFILES.find((o) => o.id === state.orgProfileId)?.label ?? state.agencyName
+    : state.agencyName;
+  const activeSegmentLabel = state.economicSegmentId
+    ? ECONOMIC_SEGMENTS.find((s) => s.id === state.economicSegmentId)?.label ?? null
+    : null;
+  const isAdminFocus = state.operationFocus === "administracion";
+  const monthlyOps = state.monthlyRentalsOperated ?? 12;
+  const monthlyPortfolioVolume = userSc.monthlyRent * monthlyOps;
+
+  const activeVideoForMarkers: VideoId =
+    pitchSlide === 6
+      ? closingTab === "planes"
+        ? "planes"
+        : "alianza"
+      : activeChapter.videoId;
+
+  const activeSyncMarkers = useMemo(() => {
+    const beats = buildVideoSyncedBeats(state, activeVideoForMarkers);
+    return beats.map((b) => ({ id: b.id, atSec: b.atSec, label: b.markerLabel }));
+  }, [
+    state.monthlyRent,
+    state.ownDealsPerYear,
+    state.referredDealsPerYear,
+    activeVideoForMarkers,
+  ]);
+
+  const handleToggleStep = (stepId: ActivationStepId) => {
+    setCheckedSteps((prev) =>
+      prev.includes(stepId) ? prev.filter((id) => id !== stepId) : [...prev, stepId]
+    );
+  };
+
+  const closingPillLayoutId = mobileMode
+    ? "closing-tab-pill-mobile"
+    : "closing-tab-pill-desktop";
+
+  const problemTodayLive = useMemo(
+    () =>
+      getProblemTodayContent(state.operationFocus, {
+        monthlyRent: state.monthlyRent,
+        monthlyRentalsOperated: state.monthlyRentalsOperated,
+      }),
+    [state.operationFocus, state.monthlyRent, state.monthlyRentalsOperated]
+  );
+
+  const actSubtitle =
+    pitchSlide === 0
+      ? problemTodayLive.subtitle
+      : pitchSlide === 6
+        ? `${activeOrgLabel}${activeSegmentLabel ? ` · ${activeSegmentLabel}` : ""} · ${monthlyOps} rentas al mes.`
+        : activeChapter.kicker;
+
+  const nextBridgeLabel = (() => {
+    if (!nextChapter) return null;
+    if (pitchSlide === 0) return "Así lo resolvemos en WhatsApp →";
+    if (nextChapter.slide === 3) return "Ya entregó llaves → Ahora llega el cobro";
+    if (nextChapter.slide === 4) return "Renta cobrada → Pasa una fuga en sábado";
+    if (nextChapter.slide === 5) {
+      return pitchSlide === 1
+        ? "Ya entregó llaves → Opciones si falta efectivo"
+        : "Fuga resuelta → Opciones si falta efectivo";
     }
-    setCustomizeOpen((v) => !v);
-  };
-
-  const handleApplyContext = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedRent = Number(draftRent.replace(/[^\d]/g, ""));
-    onUpdateCallContext({
-      agencyName: draftAgency.trim() || "Tu inmobiliaria",
-      propertyName: draftProperty.trim() || "Ámsterdam 73",
-      monthlyRent: Number.isFinite(parsedRent) && parsedRent >= 5000 ? parsedRent : state.monthlyRent,
-    });
-    setCustomizeOpen(false);
-  };
-
-  const evidenceItems: readonly {
-    kind: EvidenceKind;
-    title: string;
-    unlocked: boolean;
-    readyText: string;
-    lockedText: string;
-    icon: React.ReactNode;
-  }[] = [
-    {
-      kind: "check_pdf",
-      title: "Check PDF",
-      unlocked: state.checkUnlocked,
-      readyText: "Ver evidencia",
-      lockedText: "Paso 1",
-      icon: <FileText className="w-4 h-4" aria-hidden="true" />,
-    },
-    {
-      kind: "receipt_pdf",
-      title: "Recibo Mes 1",
-      unlocked: state.receiptUnlocked,
-      readyText: "Ver recibo",
-      lockedText: "Paso 3",
-      icon: <Receipt className="w-4 h-4" aria-hidden="true" />,
-    },
-    {
-      kind: "leak_photo",
-      title: "Foto de fuga",
-      unlocked: state.leakUnlocked,
-      readyText: "Ver foto",
-      lockedText: "Paso 4",
-      icon: <Camera className="w-4 h-4" aria-hidden="true" />,
-    },
-  ];
+    if (nextChapter.slide === 6) return "Ver esto con tus números →";
+    return `Siguiente: ${nextChapter.label}`;
+  })();
 
   return (
     <section
-      aria-label="Panel en vivo de la renta"
-      className="flex flex-col justify-between gap-5 h-full max-h-[750px] py-1"
+      aria-label="Presentación comercial en vivo"
+      className={
+        mobileMode
+          ? "flex flex-col gap-4 px-4 py-4 pb-8"
+          : "flex flex-col justify-center gap-4 h-full max-h-[690px]"
+      }
     >
-      {/* Top: Playable 4-Step Progress Bar + Current Beat Cue */}
-      <div>
-        <div
-          role="tablist"
-          aria-label="Pasos de la demo jugable"
-          className="grid grid-cols-4 gap-1.5 p-1 bg-[#EAE8E3] rounded-xl"
-        >
-          {STEP_TABS.map((tab) => {
-            const completed =
-              (tab.step === 1 && state.checkUnlocked) ||
-              (tab.step === 2 && state.placementCompleted) ||
-              (tab.step === 3 && state.paymentSettled) ||
-              (tab.step === 4 && state.visitApproved);
-            const active = !isFinished && meta.stepIndex === tab.step;
-
-            return (
-              <button
-                key={tab.step}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onJumpToStep(tab.step)}
-                className={`h-9 px-2 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                  active
-                    ? "bg-[#1F3A5F] text-white shadow-xs"
-                    : completed
-                      ? "bg-white text-[#166534]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-white/60"
-                }`}
-              >
-                {completed && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-                <span className="truncate">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-5">
-          <p className="text-[12.5px] font-semibold text-[#008069] m-0">{meta.badge}</p>
-          <h1 className="text-[30px] xl:text-[36px] font-extrabold tracking-tight text-[#0F172A] leading-[1.1] mt-1.5 text-balance m-0">
-            {meta.headline}
-          </h1>
-          <p className="text-[15px] text-[#475569] leading-[1.55] mt-2.5 m-0 max-w-[54ch]">
-            {meta.cue}
-          </p>
-        </div>
-      </div>
-
-      {/* Middle: Single-Elevation Live Deal Board (Reacts Instantly to WhatsApp Moves) */}
-      <div className="bg-white border border-[#E4E7EC] rounded-2xl overflow-hidden shadow-[0_12px_32px_rgba(15,23,42,0.05)]">
-        {/* Property Identity Row */}
-        <div className="p-4 flex items-center gap-3.5 border-b border-[#ECEFF3]">
-          <div className="w-16 h-14 rounded-xl bg-[#EAE4DC] overflow-hidden shrink-0">
-            {!imgFailed ? (
-              <img
-                src={amsterdamPhoto}
-                alt={`Fachada de ${state.propertyName}`}
-                referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#1F3A5F] text-center p-1">
-                {state.propertyName}
+      {/* PURE KEYNOTE STAGE */}
+      <div className="relative overflow-x-clip">
+        <AnimatePresence mode="popLayout" initial={false} custom={travelDir}>
+          <motion.div
+            key={`${activeChapter.slide}-${activeChapter.code}`}
+            custom={travelDir}
+            variants={slideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            className="w-full will-change-transform space-y-3.5"
+          >
+            {/* Clean Header Row: direct H1 + quiet 1-line context underneath (zero eyebrows) */}
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-[24px] sm:text-[30px] xl:text-[34px] font-extrabold tracking-[-0.032em] text-[#0F172A] leading-[1.1] mb-1.5 text-balance max-w-[620px]">
+                  {activeChapter.headline}
+                </h1>
+                <p className="text-[13.5px] font-medium text-[#475569]">
+                  {actSubtitle}
+                </p>
               </div>
-            )}
-          </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="text-[11.5px] font-medium text-[#64748B] truncate">
-              {state.agencyName} · Propietario Ricardo · Inquilina Daniela
-            </div>
-            <div className="text-[17px] font-bold text-[#0F172A] tracking-tight truncate">
-              {state.propertyName} ·{" "}
-              <span className="font-mono tabular-nums">{formatMxn(sc.monthlyRent)}/mes</span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleToggleCustomize}
-            aria-expanded={customizeOpen}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[#E2E8F0] text-[12px] font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{customizeOpen ? "Cerrar" : "Cambiar datos"}</span>
-          </button>
-        </div>
-
-        {/* Inline Live-Call Context Customizer */}
-        {customizeOpen && (
-          <form
-            onSubmit={handleApplyContext}
-            className="px-4 py-3 bg-[#F8FAFC] border-b border-[#ECEFF3] grid grid-cols-1 sm:grid-cols-[1fr_1fr_115px_auto] gap-2.5 items-end"
-          >
-            <div>
-              <label htmlFor="live-agency" className="block text-[11px] font-semibold text-[#475569] mb-1">
-                Inmobiliaria
-              </label>
-              <input
-                id="live-agency"
-                type="text"
-                value={draftAgency}
-                onChange={(e) => setDraftAgency(e.target.value)}
-                placeholder="Ej. Nido Bienes Raíces"
-                className="w-full h-8 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[12.5px] text-[#0F172A]"
-              />
-            </div>
-            <div>
-              <label htmlFor="live-property" className="block text-[11px] font-semibold text-[#475569] mb-1">
-                Propiedad
-              </label>
-              <input
-                id="live-property"
-                type="text"
-                value={draftProperty}
-                onChange={(e) => setDraftProperty(e.target.value)}
-                placeholder="Ej. Masaryk 114"
-                className="w-full h-8 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[12.5px] text-[#0F172A]"
-              />
-            </div>
-            <div>
-              <label htmlFor="live-rent" className="block text-[11px] font-semibold text-[#475569] mb-1">
-                Renta MXN
-              </label>
-              <input
-                id="live-rent"
-                type="number"
-                min={5000}
-                max={250000}
-                step={500}
-                value={draftRent}
-                onChange={(e) => setDraftRent(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[12.5px] font-mono tabular-nums text-[#0F172A]"
-              />
-            </div>
-            <button
-              type="submit"
-              className="h-8 px-3.5 rounded-lg bg-[#1F3A5F] hover:bg-[#172C49] text-white text-[12px] font-semibold whitespace-nowrap cursor-pointer"
-            >
-              Aplicar
-            </button>
-          </form>
-        )}
-
-        {/* 3 Live Reacting KPI Counters */}
-        <div className="grid grid-cols-3 divide-x divide-[#ECEFF3]">
-          <div className={`p-4 ${state.placementCompleted ? "bg-[#F0FDF4]/60" : ""}`}>
-            <div className="text-[11.5px] font-medium text-[#64748B]">Comisión adelantada</div>
-            <div
-              className={`text-[22px] font-extrabold font-mono tabular-nums mt-1 ${
-                state.placementCompleted ? "text-[#16A34A]" : "text-[#0F172A]"
-              }`}
-            >
-              {state.placementCompleted ? formatMxn(sc.commissionTotal) : "$0"}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
-              {state.placementCompleted
-                ? `${formatMxn(sc.commissionSigning)} + ${formatMxn(sc.commissionDelivery)} · $0 costo`
-                : "50/50 al domiciliar"}
-            </div>
-          </div>
-
-          <div className={`p-4 ${state.paymentSettled ? "bg-[#F0FDF4]/60" : ""}`}>
-            <div className="text-[11.5px] font-medium text-[#64748B]">Saldo Mes 1</div>
-            <div
-              className={`text-[22px] font-extrabold font-mono tabular-nums mt-1 ${
-                state.paymentSettled ? "text-[#16A34A]" : "text-[#0F172A]"
-              }`}
-            >
-              {state.paymentSettled ? "$0" : formatMxn(sc.monthlyRent)}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5">
-              {state.paymentSettled ? "Conciliado · Recibo listo" : "Pendiente de cobro"}
-            </div>
-          </div>
-
-          <div
-            className={`p-4 ${
-              state.visitApproved ? "bg-[#F0FDF4]/60" : state.incidentReported ? "bg-[#FFFBEB]" : ""
-            }`}
-          >
-            <div className="text-[11.5px] font-medium text-[#64748B]">Incidencia Mes 2</div>
-            <div
-              className={`text-[14px] font-bold mt-2 leading-tight ${
-                state.visitApproved
-                  ? "text-[#16A34A]"
-                  : state.incidentReported
-                    ? "text-[#B45309]"
-                    : "text-[#64748B]"
-              }`}
-            >
-              {state.visitApproved
-                ? "Visita aprobada"
-                : state.incidentReported
-                  ? "Fuga · Por aprobar"
-                  : "Sin reportes"}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-1">
-              {state.visitApproved
-                ? "Por atender (no concluida)"
-                : state.incidentReported
-                  ? "Cláusula 9 · Arrendador"
-                  : "Contrato monitoreado"}
-            </div>
-          </div>
-        </div>
-
-        {/* Live Unlocked Evidence Strip */}
-        <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#ECEFF3] grid grid-cols-3 gap-2.5">
-          {evidenceItems.map((item) => (
-            <button
-              key={item.kind}
-              type="button"
-              onClick={() => onOpenEvidence(item.kind)}
-              className={`px-3 py-2 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer ${
-                item.unlocked
-                  ? "bg-white border-[#BBF7D0] text-[#0F172A] hover:bg-[#F0FDF4]"
-                  : "bg-[#F1F5F9]/70 border-[#E2E8F0] text-[#64748B] hover:bg-white"
-              }`}
-            >
-              <span
-                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                  item.unlocked ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#E2E8F0] text-[#64748B]"
-                }`}
-              >
-                {item.unlocked ? item.icon : <Lock className="w-3.5 h-3.5" aria-hidden="true" />}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[12px] font-bold leading-tight truncate">{item.title}</span>
-                <span
-                  className={`block text-[10.5px] leading-tight mt-0.5 ${
-                    item.unlocked ? "text-[#008069] font-semibold" : "text-[#64748B]"
-                  }`}
+              {pitchSlide === 6 && (
+                <div
+                  role="tablist"
+                  aria-label="Vistas de tu operación"
+                  className="inline-flex p-1 rounded-xl bg-[#E9EDF2] border border-[#D8DEE6] shrink-0"
                 >
-                  {item.unlocked ? item.readyText : item.lockedText}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
+                  {(
+                    [
+                      { id: "roi", label: "Tus números" },
+                      { id: "alianza", label: "Alianza 50/50" },
+                      { id: "planes", label: "Planes" },
+                      { id: "activation", label: `Activar (${checkedSteps.length}/3)` },
+                    ] as const
+                  ).map((tab) => {
+                    const active = closingTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setClosingTab(tab.id)}
+                        className={`relative h-8 px-2.5 rounded-lg text-[11.5px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                          active
+                            ? tab.id === "activation"
+                              ? "text-white"
+                              : "text-[#0F172A]"
+                            : "text-[#475569] hover:text-[#0F172A]"
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId={closingPillLayoutId}
+                            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                            className={`absolute inset-0 rounded-lg shadow-sm ${
+                              tab.id === "activation" ? "bg-[#008069]" : "bg-white"
+                            }`}
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* SLIDE 0: PAIN TODAY; SLIDE 3: COBRAR; SLIDES 1,4,5: REAL VIDEO WITH VOICE */}
+            {pitchSlide === 0 ? (
+              <ProblemTodayStage
+                focus={state.operationFocus}
+                monthlyRent={state.monthlyRent}
+                monthlyRentalsOperated={state.monthlyRentalsOperated}
+              />
+            ) : pitchSlide === 3 ? (
+              <CobrarInteractiveStage
+                onEmitEvent={onCobrarEvent}
+                onOpenReceipt={() => onOpenEvidence("receipt_pdf")}
+              />
+            ) : pitchSlide !== 6 ? (
+              <div className="space-y-3">
+                <StageVideoPlayer
+                  video={getVideoById(activeChapter.videoId)}
+                  soundEnabled={soundEnabled}
+                  onToggleSound={onToggleSound}
+                  syncMarkers={activeSyncMarkers}
+                  onVideoTime={(sec) => onVideoTime(activeChapter.videoId, sec)}
+                  onVideoReplay={() => onVideoReplay(activeChapter.videoId)}
+                  onExpand={() => onOpenVideo(activeChapter.videoId)}
+                />
+
+                {/* Act 04 Financiamientos exact Ámsterdam 73 figures matching video audio */}
+                {pitchSlide === 5 && (
+                  <div className="grid grid-cols-3 gap-2.5 text-[12px]">
+                    <div className="px-3.5 py-2 rounded-xl bg-white border border-[#E4E7EC]">
+                      <div className="text-[#64748B] text-[11px]">Depósito (3×)</div>
+                      <div className="font-bold tracking-tight text-[#0F172A] tabular-nums mt-0.5">
+                        ~{formatMxn(caseSc.depositInstallment, true)}
+                      </div>
+                    </div>
+                    <div className="px-3.5 py-2 rounded-xl bg-white border border-[#E4E7EC]">
+                      <div className="text-[#64748B] text-[11px]">Renta Dividida (2×)</div>
+                      <div className="font-bold tracking-tight text-[#0F172A] tabular-nums mt-0.5">
+                        {formatMxn(caseSc.splitRentInstallment)}
+                      </div>
+                    </div>
+                    <div className="px-3.5 py-2 rounded-xl bg-white border border-[#E4E7EC]">
+                      <div className="text-[#64748B] text-[11px]">Anticipo dueño</div>
+                      <div className="font-bold tracking-tight text-[#008069] tabular-nums mt-0.5">
+                        {formatMxn(caseSc.ownerAdvanceSample)}+
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* ACT 05: PERSONALIZED TO THE PROSPECT'S OPERATION + COMMERCIAL VIDEOS + ACTIVATION */
+              <AnimatePresence mode="wait" initial={false}>
+                {closingTab === "alianza" || closingTab === "planes" ? (
+                  <motion.div
+                    key={`closing-video-${closingTab}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: CINEMATIC_EASE }}
+                  >
+                    <StageVideoPlayer
+                      video={getVideoById(closingTab)}
+                      soundEnabled={soundEnabled}
+                      onToggleSound={onToggleSound}
+                      syncMarkers={activeSyncMarkers}
+                      onVideoTime={(sec) => onVideoTime(closingTab, sec)}
+                      onVideoReplay={() => onVideoReplay(closingTab)}
+                      onExpand={() => onOpenVideo(closingTab)}
+                    />
+                  </motion.div>
+                ) : closingTab === "roi" ? (
+                  <motion.div
+                    key="closing-roi"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: CINEMATIC_EASE }}
+                    className="rounded-2xl bg-white border border-[#E4E7EC] overflow-hidden shadow-[0_14px_36px_rgba(15,23,42,0.06)]"
+                  >
+                    {/* Tailored Primary Metric Banner */}
+                    <div className="p-4 sm:p-5 bg-gradient-to-r from-[#1F3A5F] to-[#008069] text-white grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                      <div>
+                        <div className="text-[11.5px] font-semibold text-white/80">
+                          {isAdminFocus
+                            ? `Cartera al día (${monthlyOps} rentas)`
+                            : "Adelanto 50/50 · Sin costo"}
+                        </div>
+                        <div className="text-[32px] font-extrabold tracking-tight tabular-nums leading-none mt-1">
+                          {isAdminFocus
+                            ? `${formatMxn(monthlyPortfolioVolume)}/mes`
+                            : `+${formatMxn(userSc.commissionTotal)}`}
+                        </div>
+                        <div className="text-[11.5px] text-white/80 mt-1 tabular-nums">
+                          {isAdminFocus
+                            ? `${userRentTxt}/mes · Seguimiento automático`
+                            : `${formatMxn(userSc.commissionSigning)} firma + ${formatMxn(userSc.commissionDelivery)} llaves`}
+                        </div>
+                      </div>
+
+                      <div className="sm:text-right">
+                        <div className="text-[11.5px] text-white/80">
+                          Tu 10% anual en Pro
+                        </div>
+                        <div className="text-[26px] font-extrabold tracking-tight tabular-nums text-[#4ADE80] leading-none mt-1">
+                          ~{formatMxn(Math.round(userSc.annualTotalKickback))}
+                        </div>
+                        <div className="text-[11.5px] text-white/80 mt-1 tabular-nums">
+                          {userSc.ownDealsPerYear} propias + {userSc.referredDealsPerYear} referidas al año
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Interactive Sliders for Live Call Adjustment */}
+                    <div className="p-4 px-5 space-y-3 bg-[#FAFBFC]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[12px] font-semibold text-[#475569]">
+                          Ajusta tus números
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {RENT_PRESETS.map((preset) => {
+                            const active = state.monthlyRent === preset;
+                            return (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => onUpdateCartera({ monthlyRent: preset })}
+                                className={`px-2 py-1 rounded-md text-[11px] font-semibold tabular-nums border cursor-pointer ${
+                                  active
+                                    ? "bg-[#1F3A5F] text-white border-[#1F3A5F]"
+                                    : "bg-white text-[#334155] border-[#D8DEE6] hover:bg-[#F1F5F9]"
+                                }`}
+                              >
+                                {formatMxn(preset)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <label className="block">
+                          <span className="flex items-center justify-between text-[11.5px] font-semibold text-[#334155]">
+                            <span>Renta prom.</span>
+                            <span className="font-bold tabular-nums text-[#0F172A]">
+                              {userRentTxt}
+                            </span>
+                          </span>
+                          <input
+                            type="range"
+                            min={5000}
+                            max={120000}
+                            step={500}
+                            value={userSc.monthlyRent}
+                            onChange={(e) => onUpdateCartera({ monthlyRent: Number(e.target.value) })}
+                            className="w-full mt-1.5 accent-[#1F3A5F] cursor-pointer"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="flex items-center justify-between text-[11.5px] font-semibold text-[#334155]">
+                            <span>Propias / año</span>
+                            <span className="font-bold tabular-nums text-[#0F172A]">
+                              {userSc.ownDealsPerYear}
+                            </span>
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={120}
+                            step={1}
+                            value={userSc.ownDealsPerYear}
+                            onChange={(e) =>
+                              onUpdateCartera({ ownDealsPerYear: Number(e.target.value) })
+                            }
+                            className="w-full mt-1.5 accent-[#1F3A5F] cursor-pointer"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="flex items-center justify-between text-[11.5px] font-semibold text-[#334155]">
+                            <span>Referidas / año</span>
+                            <span className="font-bold tabular-nums text-[#0F172A]">
+                              {userSc.referredDealsPerYear}
+                            </span>
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={120}
+                            step={1}
+                            value={userSc.referredDealsPerYear}
+                            onChange={(e) =>
+                              onUpdateCartera({ referredDealsPerYear: Number(e.target.value) })
+                            }
+                            className="w-full mt-1.5 accent-[#1F3A5F] cursor-pointer"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 divide-x divide-[#ECEFF3] border-t border-[#ECEFF3] text-[12px]">
+                      <div className="px-5 py-2.5 flex items-baseline justify-between gap-2">
+                        <span className="font-bold text-[#0F172A]">Tu Renta</span>
+                        <span className="font-bold tabular-nums text-[#0F172A]">$0 anual</span>
+                      </div>
+                      <div className="px-5 py-2.5 bg-[#F8FAFC] flex items-baseline justify-between gap-2">
+                        <span className="font-bold text-[#1F3A5F]">Tu Renta Pro</span>
+                        <span className="font-bold tabular-nums text-[#1F3A5F]">$4,899 contado</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="closing-activation"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.22, ease: CINEMATIC_EASE }}
+                    className="rounded-2xl bg-white border border-[#E4E7EC] p-4 space-y-2.5 shadow-[0_14px_36px_rgba(15,23,42,0.06)]"
+                  >
+                    {ACTIVATION_CHECKLIST_STEPS.map((step) => {
+                      const done = checkedSteps.includes(step.id);
+                      return (
+                        <button
+                          key={step.id}
+                          type="button"
+                          onClick={() => handleToggleStep(step.id)}
+                          aria-pressed={done}
+                          className={`w-full text-left px-3.5 py-3 rounded-xl border flex items-start gap-3 transition-colors cursor-pointer ${
+                            done
+                              ? "bg-[#F0FDF4] border-[#BBF7D0]"
+                              : "bg-[#FAFBFC] border-[#E4E7EC] hover:border-[#CBD5E1]"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                              done
+                                ? "bg-[#008069] border-[#008069] text-white"
+                                : "bg-white border-[#CBD5E1] text-transparent"
+                            }`}
+                          >
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[13.5px] font-bold ${
+                                  done ? "text-[#166534] line-through" : "text-[#0F172A]"
+                                }`}
+                              >
+                                {step.stepNumber}. {step.title}
+                              </span>
+                              <span className="text-[11px] font-semibold tabular-nums text-[#64748B] whitespace-nowrap shrink-0">
+                                {step.timing}
+                              </span>
+                            </span>
+                            <span className="block text-[12px] text-[#64748B] mt-0.5 leading-snug">
+                              {step.detail}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* Bottom: Single Dominant Playable Action + Compact Utility Triggers */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {isFinished ? (
+      {/* SINGLE QUIET FOOTER ACTION ROW */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-4 text-[12.5px]">
+          {pitchSlide === 0 && (
+            <span className="text-[#475569] font-medium">
+              A continuación · Caso real Ámsterdam 73 ($24,500/mes)
+            </span>
+          )}
+
+          {pitchSlide === 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => onOpenEvidence("check_pdf")}
+                className="inline-flex items-center gap-1.5 font-bold text-[#008069] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ver Check PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenComparison}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#475569] hover:text-[#0F172A] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                <Scale className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Comparar vs. póliza</span>
+              </button>
+            </>
+          )}
+
+          {pitchSlide === 3 && (
             <button
               type="button"
-              onClick={onOpenRegister}
-              className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[14.5px] font-bold transition-colors whitespace-nowrap cursor-pointer shadow-[0_8px_20px_rgba(0,128,105,0.22)]"
+              onClick={() => onOpenEvidence("receipt_pdf")}
+              className="inline-flex items-center gap-1.5 font-bold text-[#008069] hover:underline cursor-pointer whitespace-nowrap"
             >
-              <span>Registrarme en tlach.ai</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Ver Recibo PDF</span>
+            </button>
+          )}
+
+          {pitchSlide === 4 && (
+            <button
+              type="button"
+              onClick={() => onOpenEvidence("leak_photo")}
+              className="inline-flex items-center gap-1.5 font-bold text-[#1F3A5F] hover:underline cursor-pointer whitespace-nowrap"
+            >
+              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Ver foto de evidencia</span>
+            </button>
+          )}
+
+          {pitchSlide === 5 && (
+            <span className="text-[#475569] font-medium">
+              Sujeto a evaluación.
+            </span>
+          )}
+
+          {pitchSlide === 6 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onOpenSummary}
+                className="inline-flex items-center gap-1.5 font-bold text-[#1F3A5F] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Resumen PDF</span>
+              </button>
+              <span aria-hidden="true" className="text-[#CBD5E1]">
+                ·
+              </span>
+              <span className="text-[#475569] font-medium">
+                Cartera 100% tuya
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {pitchSlide === 4 && !state.visitApproved ? (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={onApproveVisit}
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-[#008069] hover:bg-[#016B58] disabled:opacity-60 text-white text-[13.5px] font-bold shadow-[0_8px_22px_rgba(0,128,105,0.22)] transition-all whitespace-nowrap cursor-pointer"
+            >
+              <span>Aprobar visita del plomero</span>
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+          ) : nextChapter ? (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={onAdvancePitch}
+              className={`inline-flex items-center gap-2 h-11 px-5 rounded-xl disabled:opacity-60 text-white text-[13.5px] font-bold transition-all whitespace-nowrap cursor-pointer ${
+                pitchSlide === 0
+                  ? "bg-[#008069] hover:bg-[#016B58] shadow-[0_8px_22px_rgba(0,128,105,0.24)]"
+                  : "bg-[#1F3A5F] hover:bg-[#172C49] shadow-[0_8px_22px_rgba(31,58,95,0.2)]"
+              }`}
+            >
+              <span>{nextBridgeLabel}</span>
+              {!nextBridgeLabel?.includes("→") && (
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
             </button>
           ) : (
             <button
               type="button"
-              disabled={isBusy}
-              onClick={onTriggerNextMove}
-              className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-[#1F3A5F] hover:bg-[#172C49] disabled:opacity-60 text-white text-[14.5px] font-bold transition-colors whitespace-nowrap cursor-pointer"
+              onClick={onOpenRegister}
+              className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-bold shadow-[0_8px_22px_rgba(0,128,105,0.24)] transition-all whitespace-nowrap cursor-pointer"
             >
-              <span>{meta.ctaLabel}</span>
+              <span>Probar gratis con mi primera renta</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1.5 h-12 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#334155] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Reiniciar</span>
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-[#475569]">
-          <button
-            type="button"
-            onClick={onOpenVideos}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#1F3A5F] hover:underline cursor-pointer"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-            <span>6 videos reales ({TOTAL_VIDEO_DURATION})</span>
-          </button>
-          <span aria-hidden="true" className="text-[#CBD5E1]">
-            ·
-          </span>
-          <button
-            type="button"
-            onClick={onOpenCartera}
-            className="inline-flex items-center gap-1.5 font-semibold text-[#1F3A5F] hover:underline cursor-pointer"
-          >
-            <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Simular mi cartera y planes</span>
-          </button>
-          <span aria-hidden="true" className="text-[#CBD5E1]">
-            ·
-          </span>
-          <span>Tu propietario sigue siendo 100% tuyo</span>
+          {mobileMode && onSwitchToWhatsApp && (
+            <button
+              type="button"
+              onClick={onSwitchToWhatsApp}
+              className="inline-flex items-center gap-1.5 h-11 px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-[13px] font-bold text-[#008069] whitespace-nowrap cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Chat</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Mobile Compact Stepper */}
+      {mobileMode && (
+        <div className="pt-3 border-t border-[#E4E7EC] flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={activeChapterIdx === 0}
+            onClick={onPrevPitch}
+            className="h-9 px-3 rounded-lg border border-[#D8DEE6] bg-white disabled:opacity-40 text-[12.5px] font-semibold text-[#334155] inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Anterior</span>
+          </button>
+          <span className="text-[12px] font-semibold text-[#64748B] tabular-nums">
+            {activeChapter.code} / 0{chapters.length}
+          </span>
+          <button
+            type="button"
+            disabled={!nextChapter}
+            onClick={onAdvancePitch}
+            className="h-9 px-3 rounded-lg border border-[#D8DEE6] bg-white disabled:opacity-40 text-[12.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1 cursor-pointer"
+          >
+            <span>Siguiente</span>
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

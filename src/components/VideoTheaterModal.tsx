@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Play, X } from "lucide-react";
-import { DEMO_VIDEOS, TOTAL_VIDEO_DURATION, type VideoId } from "../immersiveEngine";
+import { DEMO_VIDEOS, type VideoId } from "../immersiveEngine";
 
 interface VideoTheaterModalProps {
   open: boolean;
@@ -48,7 +48,8 @@ export function VideoTheaterModal({
 
   if (!open) return null;
 
-  const activeVideo = DEMO_VIDEOS.find((v) => v.id === activeVideoId) || DEMO_VIDEOS[0];
+  const activeVideos = DEMO_VIDEOS.filter((v) => v.id !== "cobrar");
+  const activeVideo = activeVideos.find((v) => v.id === activeVideoId) || activeVideos[0];
 
   return (
     <div
@@ -63,10 +64,7 @@ export function VideoTheaterModal({
       <div className="bg-[#0F172A] border border-white/15 rounded-2xl max-w-[1040px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col text-white">
         <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
-            <p className="text-[11.5px] font-semibold text-[#E2C2A6] m-0">
-              Producto real · 6 videos grabados · {TOTAL_VIDEO_DURATION} total
-            </p>
-            <h2 id="video-modal-title" className="text-[16px] sm:text-[18px] font-bold text-white truncate m-0 mt-0.5">
+            <h2 id="video-modal-title" className="text-[16px] sm:text-[18px] font-bold text-white truncate m-0">
               {activeVideo.title}
             </h2>
           </div>
@@ -105,9 +103,9 @@ export function VideoTheaterModal({
           <div
             role="tablist"
             aria-label="Seleccionar video de demostración"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"
           >
-            {DEMO_VIDEOS.map((vid) => {
+            {activeVideos.map((vid) => {
               const selected = vid.id === activeVideo.id;
               return (
                 <button
@@ -122,7 +120,7 @@ export function VideoTheaterModal({
                       : "bg-white/5 border-white/10 text-white/80 hover:bg-white/10"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 text-[11px] font-mono tabular-nums text-white/70">
+                  <div className="flex items-center justify-between gap-1 text-[11px] font-semibold tabular-nums text-white/70">
                     <span>{vid.duration}</span>
                     <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                   </div>

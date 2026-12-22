@@ -9,16 +9,18 @@ interface BookingModalProps {
   monthlyRent: number;
   ownDealsPerYear: number;
   referredDealsPerYear: number;
+  carteraCustomized?: boolean;
   agencyName: string;
   propertyName: string;
   initialBookingUrl: string;
+  initialWhatsAppPhone?: string;
 }
 
 const PLAN_OPTIONS = [
   {
     id: "Tu Renta ($0)",
     title: "Tu Renta · $0 anual",
-    detail: "Expediente digital + renta domiciliada",
+    detail: "Expediente digital · CLABE SPEI o pago libre",
   },
   {
     id: "Tu Renta Pro ($4,899)",
@@ -33,25 +35,32 @@ export function BookingModal({
   monthlyRent,
   ownDealsPerYear,
   referredDealsPerYear,
+  carteraCustomized,
   agencyName,
   propertyName,
   initialBookingUrl,
+  initialWhatsAppPhone = "",
 }: BookingModalProps) {
   const [contactName, setContactName] = useState("");
   const [agencyInput, setAgencyInput] = useState(agencyName === "Tu inmobiliaria" ? "" : agencyName);
   const [emailInput, setEmailInput] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<string>(PLAN_OPTIONS[0].id);
-  const [phoneInput, setPhoneInput] = useState("");
+  const [phoneInput, setPhoneInput] = useState(initialWhatsAppPhone);
   const [copied, setCopied] = useState(false);
+  const [waLaunched, setWaLaunched] = useState(false);
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setAttemptedSubmit(false);
+    setWaLaunched(false);
     if (agencyName !== "Tu inmobiliaria") {
       setAgencyInput(agencyName);
     }
-  }, [open, agencyName]);
+    if (initialWhatsAppPhone && !phoneInput) {
+      setPhoneInput(initialWhatsAppPhone);
+    }
+  }, [open, agencyName, initialWhatsAppPhone, phoneInput]);
 
   useEffect(() => {
     if (!open) return;
@@ -80,6 +89,7 @@ export function BookingModal({
     monthlyRent,
     ownDealsPerYear,
     referredDealsPerYear,
+    carteraCustomized,
   };
 
   const summaryText = buildWhatsAppBookingMessage(payload);
@@ -113,11 +123,8 @@ export function BookingModal({
       <div className="bg-white border border-[#E4E7EC] rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#ECEFF3]">
           <div>
-            <p className="text-[12px] font-semibold text-[#008069] m-0">
-              Registro de inmobiliaria · Sin costo inicial
-            </p>
-            <h2 id="booking-modal-title" className="text-[20px] font-bold text-[#0F172A] tracking-tight mt-0.5 m-0">
-              Registra tu inmobiliaria en tlach.ai
+            <h2 id="booking-modal-title" className="text-[20px] font-bold text-[#0F172A] tracking-tight m-0">
+              Empieza gratis con tu primera renta
             </h2>
           </div>
           <button
@@ -185,7 +192,7 @@ export function BookingModal({
             </div>
             <div>
               <label htmlFor="bk-phone" className="block text-[12px] font-semibold text-[#334155] mb-1">
-                WhatsApp destino <span className="font-normal text-[#64748B]">(opcional)</span>
+                Tu WhatsApp <span className="font-normal text-[#64748B]">(opcional)</span>
               </label>
               <input
                 id="bk-phone"
@@ -193,7 +200,7 @@ export function BookingModal({
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="Ej. 52 55 1234 5678"
-                className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-[13px] font-mono tabular-nums text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1F3A5F]"
+                className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-[13px] tabular-nums text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1F3A5F]"
               />
             </div>
           </div>
@@ -229,8 +236,8 @@ export function BookingModal({
           </div>
 
           <div className="p-3.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-[12.5px] text-[#14532D] leading-relaxed">
-            <div className="font-semibold text-[#166534] mb-1">Alta lista para enviar por WhatsApp</div>
-            <p className="m-0 font-mono text-[11.5px] tabular-nums text-[#1E293B]">{summaryText}</p>
+            <div className="font-semibold text-[#166534] mb-1">Mensaje listo para WhatsApp</div>
+            <p className="m-0 text-[12px] tabular-nums text-[#1E293B]">{summaryText}</p>
           </div>
 
           {attemptedSubmit && !isFormValid && (
@@ -238,7 +245,7 @@ export function BookingModal({
               role="alert"
               className="text-[12.5px] font-semibold text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 rounded-lg m-0"
             >
-              Completa tu nombre, inmobiliaria y un correo válido para terminar tu registro.
+              Completa tu nombre, inmobiliaria y un correo válido para enviar tus datos.
             </p>
           )}
 
@@ -248,10 +255,11 @@ export function BookingModal({
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => setWaLaunched(true)}
                 className="w-full h-11 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                <span>Registrarme por WhatsApp</span>
+                <span>Enviar por WhatsApp</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
               </a>
             ) : (
@@ -260,8 +268,14 @@ export function BookingModal({
                 className="w-full h-11 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                <span>Registrarme por WhatsApp</span>
+                <span>Enviar por WhatsApp</span>
               </button>
+            )}
+
+            {waLaunched && (
+              <p className="text-[12px] font-semibold text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] px-3 py-2 rounded-lg m-0">
+                Listo, abrimos WhatsApp con tu mensaje. También puedes copiarlo aquí abajo.
+              </p>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">

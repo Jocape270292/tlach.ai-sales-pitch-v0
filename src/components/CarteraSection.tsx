@@ -113,17 +113,17 @@ export function CarteraSection({ state, onUpdateScenario, onOpenBooking }: Carte
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-7 border-b border-[#ECEFF3]">
               <div>
                 <div className="text-[12.5px] font-medium text-[#64748B]">Adelanto sin costo (por cierre)</div>
-                <div className="text-[24px] sm:text-[26px] font-bold font-mono tabular-nums text-[#0F172A] mt-1.5">
+                <div className="text-[24px] sm:text-[26px] font-bold tabular-nums text-[#0F172A] mt-1.5">
                   {formatMxn(sc.commissionSigning)} + {formatMxn(sc.commissionDelivery)}
                 </div>
                 <p className="text-[13px] text-[#475569] m-0 mt-1.5 leading-snug">
-                  50% a la firma + 50% a la entrega al domiciliar la renta. El inquilino no lo paga.
+                  50% a la firma + 50% a la entrega con CLABE SPEI (Stripe). El inquilino no lo paga.
                 </p>
               </div>
 
               <div className="md:border-l md:border-[#ECEFF3] md:pl-6">
                 <div className="text-[12.5px] font-medium text-[#64748B]">Kickback Pro anual (10% + 10%)</div>
-                <div className="text-[24px] sm:text-[26px] font-bold font-mono tabular-nums text-[#16A34A] mt-1.5">
+                <div className="text-[24px] sm:text-[26px] font-bold tabular-nums text-[#16A34A] mt-1.5">
                   ~{formatMxn(sc.annualTotalKickback)}
                 </div>
                 <p className="text-[13px] text-[#475569] m-0 mt-1.5 leading-snug">
@@ -134,7 +134,7 @@ export function CarteraSection({ state, onUpdateScenario, onOpenBooking }: Carte
 
               <div className="md:border-l md:border-[#ECEFF3] md:pl-6">
                 <div className="text-[12.5px] font-medium text-[#64748B]">Financiamientos opcionales</div>
-                <div className="text-[22px] sm:text-[24px] font-bold font-mono tabular-nums text-[#0F172A] mt-1.5">
+                <div className="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#0F172A] mt-1.5">
                   3 × ~{formatMxn(sc.depositInstallment, sc.monthlyRent === 24500)}
                 </div>
                 <p className="text-[13px] text-[#475569] m-0 mt-1.5 leading-snug">
@@ -148,30 +148,30 @@ export function CarteraSection({ state, onUpdateScenario, onOpenBooking }: Carte
               <div>
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-[17px] font-bold text-[#0F172A] m-0">Tu Renta</h3>
-                  <span className="font-mono tabular-nums text-[15px] font-bold text-[#0F172A]">$0 anual</span>
+                  <span className="tabular-nums text-[15px] font-bold text-[#0F172A]">$0 anual</span>
                 </div>
                 <p className="text-[13.5px] text-[#475569] mt-2 leading-relaxed">
-                  Expediente digital de la propiedad y pagos domiciliados. Ideal para empezar sin costo fijo; Check
-                  individual opcional en <span className="font-mono tabular-nums font-semibold">$1,499.99</span>.
+                  Expediente digital de la propiedad con CLABE SPEI (Stripe) o pago libre. Ideal para empezar sin costo fijo; Check
+                  individual opcional en <span className="tabular-nums font-semibold">$1,499.99</span>.
                 </p>
               </div>
 
               <div className="md:border-l md:border-[#ECEFF3] md:pl-6">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-[17px] font-bold text-[#1F3A5F] m-0">Tu Renta Pro</h3>
-                  <span className="font-mono tabular-nums text-[15px] font-bold text-[#1F3A5F]">
+                  <span className="tabular-nums text-[15px] font-bold text-[#1F3A5F]">
                     $4,899 contado · $5,999.99 plazos
                   </span>
                 </div>
                 <p className="text-[13.5px] text-[#475569] mt-2 leading-relaxed">
-                  Hasta 4 Checks del mismo cierre, contrato con doble firma, Tlachito ilimitado, conciliación automática
+                  Hasta 4 Checks del mismo cierre, contrato con doble firma, Tlachito ilimitado, seguimiento automático
                   y 10% de kickback sin IVA para tu inmobiliaria.
                 </p>
               </div>
             </div>
 
             <div className="mt-6 pt-5 border-t border-[#ECEFF3] flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#64748B]">
-              <span>En ambos planes aplica 1% al inquilino sobre cobro.</span>
+              <span>CLABE SPEI (Stripe) activa productos financieros; sin productos, pueden pagar como sea.</span>
               <span>Próximamente: línea de crédito para inmobiliarias aliadas.</span>
             </div>
           </div>
@@ -202,7 +202,7 @@ export function CarteraSection({ state, onUpdateScenario, onOpenBooking }: Carte
               </li>
               <li className="flex items-start gap-2">
                 <Check className="w-4 h-4 text-[#25D366] shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Comisión 50/50 sin costo al domiciliar</span>
+                <span>Comisión 50/50 sin costo con CLABE SPEI</span>
               </li>
             </ul>
           </div>

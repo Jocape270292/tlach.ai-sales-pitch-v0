@@ -107,6 +107,13 @@ export interface DeckQueryParams {
   referredDealsPerYear?: number;
   bookingUrl?: string;
   agencyName?: string;
+  propertyName?: string;
+  whatsappPhone?: string;
+}
+
+export function sanitizeWhatsAppDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 10 && digits.length <= 15 ? digits : "";
 }
 
 export function parseDeckQueryParams(search: string): DeckQueryParams {
@@ -131,7 +138,7 @@ export function parseDeckQueryParams(search: string): DeckQueryParams {
     if (Number.isFinite(n)) out.referredDealsPerYear = clampNumber(n, 0, 500, 8);
   }
 
-  const agendaRaw = params.get("agenda");
+  const agendaRaw = params.get("agenda") || params.get("booking");
   if (agendaRaw) {
     const clean = sanitizeBookingUrl(agendaRaw);
     if (clean) out.bookingUrl = clean;
@@ -142,7 +149,76 @@ export function parseDeckQueryParams(search: string): DeckQueryParams {
     out.agencyName = agencyRaw.trim().slice(0, 60);
   }
 
+  const propRaw = params.get("propiedad");
+  if (propRaw && propRaw.trim()) {
+    out.propertyName = propRaw.trim().slice(0, 60);
+  }
+
+  const waRaw = params.get("whatsapp");
+  if (waRaw && waRaw.trim()) {
+    const digits = sanitizeWhatsAppDigits(waRaw);
+    if (digits) out.whatsappPhone = digits;
+  }
+
   return out;
+}
+
+export interface PersonalizedDemoUrlInput {
+  agencyName?: string;
+  propertyName?: string;
+  monthlyRent?: number;
+  ownDealsPerYear?: number;
+  referredDealsPerYear?: number;
+  carteraCustomized?: boolean;
+  bookingUrl?: string;
+  whatsappPhone?: string;
+}
+
+export function buildPersonalizedDemoUrl(baseUrl: string, input: PersonalizedDemoUrlInput): string {
+  const fallbackBase = "https://tlach.ai/";
+  let url: URL;
+  try {
+    url = new URL(baseUrl || fallbackBase);
+  } catch {
+    url = new URL(fallbackBase);
+  }
+  url.search = "";
+
+  const agency = (input.agencyName || "").trim();
+  if (agency && agency !== "Tu inmobiliaria") {
+    url.searchParams.set("inmobiliaria", agency.slice(0, 60));
+  }
+
+  const prop = (input.propertyName || "").trim();
+  if (prop && prop !== "Ámsterdam 73") {
+    url.searchParams.set("propiedad", prop.slice(0, 60));
+  }
+
+  if (input.monthlyRent !== undefined) {
+    const rent = clampNumber(input.monthlyRent, 5000, 250000, DEFAULT_RENT);
+    url.searchParams.set("renta", String(rent));
+  }
+
+  if (input.carteraCustomized) {
+    if (input.ownDealsPerYear !== undefined) {
+      url.searchParams.set("propias", String(clampNumber(input.ownDealsPerYear, 0, 500, 12)));
+    }
+    if (input.referredDealsPerYear !== undefined) {
+      url.searchParams.set("referidas", String(clampNumber(input.referredDealsPerYear, 0, 500, 8)));
+    }
+  }
+
+  const cleanBooking = input.bookingUrl ? sanitizeBookingUrl(input.bookingUrl) : null;
+  if (cleanBooking) {
+    url.searchParams.set("agenda", cleanBooking);
+  }
+
+  const cleanWa = input.whatsappPhone ? sanitizeWhatsAppDigits(input.whatsappPhone) : "";
+  if (cleanWa) {
+    url.searchParams.set("whatsapp", cleanWa);
+  }
+
+  return url.toString();
 }
 
 export function getNextChapterSlide(currentSlide: number, orderedSlides: readonly number[] = DEMO_CHAPTER_ORDER): number | null {
