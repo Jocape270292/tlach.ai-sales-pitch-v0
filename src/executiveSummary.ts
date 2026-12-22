@@ -2,15 +2,18 @@ import {
   buildPersonalizedDemoUrl,
   calculateRentalScenario,
   formatMxn,
+  priceText, fullPriceText,
 } from "./deckEconomics";
 import { type ImmersiveState } from "./immersiveEngine";
 
 export interface ExecutiveSummaryInput {
+  operationFocus?: ImmersiveState["operationFocus"];
   agencyName: string;
   propertyName: string;
   monthlyRent: number;
   ownDealsPerYear: number;
   referredDealsPerYear: number;
+  proPaymentMonths?: import("./deckEconomics").PaymentMonths;
   carteraCustomized: boolean;
   demoUrl: string;
   generatedDate?: string;
@@ -41,22 +44,26 @@ export function createExecutiveSummaryInput(
   generatedDate?: string
 ): ExecutiveSummaryInput {
   const demoUrl = buildPersonalizedDemoUrl(baseUrl, {
+    operationFocus: state.operationFocus, teamSize: state.teamSize, managedProperties: state.managedProperties, monthlyRentalsOperated: state.monthlyRentalsOperated,
     agencyName: state.agencyName,
     propertyName: state.propertyName,
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
     carteraCustomized: state.carteraCustomized,
     bookingUrl: state.bookingUrl,
     whatsappPhone: state.whatsappPhone,
   });
 
   return {
+    operationFocus:state.operationFocus,
     agencyName: state.agencyName,
     propertyName: state.propertyName,
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
     carteraCustomized: state.carteraCustomized,
     demoUrl,
     generatedDate:
@@ -74,10 +81,11 @@ export function buildExecutiveSummaryText(input: ExecutiveSummaryInput): string 
     monthlyRent: input.monthlyRent,
     ownDealsPerYear: input.ownDealsPerYear,
     referredDealsPerYear: input.referredDealsPerYear,
+    proPaymentMonths: input.proPaymentMonths,
   });
   const rTxt = formatMxn(sc.monthlyRent);
   const agency = input.agencyName.trim() || "Tu inmobiliaria";
-  const prop = input.propertyName.trim() || "Ámsterdam 73";
+  const prop = input.propertyName.trim() || "Tu propiedad";
   const carteraNote = input.carteraCustomized
     ? `${sc.ownDealsPerYear} rentas propias/año + ${sc.referredDealsPerYear} referidas/año`
     : `ejemplo base: ${sc.ownDealsPerYear} propias + ${sc.referredDealsPerYear} referidas/año`;
@@ -87,18 +95,18 @@ export function buildExecutiveSummaryText(input: ExecutiveSummaryInput): string 
     `Propiedad de referencia: ${prop} (${rTxt}/mes)`,
     "",
     "1. LIQUIDEZ E INGRESOS",
-    `• Adelanto de comisión 50/50: ${formatMxn(sc.commissionTotal)} (${formatMxn(sc.commissionSigning)} a la firma + ${formatMxn(sc.commissionDelivery)} a entrega de llaves)`,
-    "• Costo del adelanto: $0 con CLABE SPEI (Stripe) · El inquilino no lo paga",
-    `• Kickback anual en Tu Renta Pro (10% propio + 10% referido): ~${formatMxn(Math.round(sc.annualTotalKickback))} (${carteraNote}; ~${formatMxn(sc.kickbackPerOwnDeal, true)} sin IVA por cierre)`,
+    ...(input.operationFocus==="administracion"?[]:[`• Adelanto de comisión 50/50: ${formatMxn(sc.commissionTotal)} (${formatMxn(sc.commissionSigning)} a la firma + ${formatMxn(sc.commissionDelivery)} con la primera renta)`,
+    "• Costo del adelanto: $0 con CLABE SPEI (Stripe) · El inquilino no lo paga"]),
+    `• Beneficios Pro estimados, con cobranza completa: ${sc.proQuote ? formatMxn(sc.annualOwnKickback,true) + " en saldo por cartera propia y " + formatMxn(sc.annualReferredKickback,true) + " por referidos externos" : "precio por confirmar"} (${carteraNote}). Referidos: tras dos mensualidades de renta efectivamente pagadas.`,
     "",
     "2. FINANCIAMIENTOS OPCIONALES (CON CLABE SPEI · SUJETOS A EVALUACIÓN)",
-    `• Depósito financiado (inquilino): 3 cuotas de ~${formatMxn(sc.depositInstallment, true)}`,
+    ...(input.operationFocus==="administracion"?[]:[`• Depósito financiado (inquilino): 3 cuotas de ~${formatMxn(sc.depositInstallment, true)}`]),
     `• Renta Dividida (inquilino): 2 pagos de ${formatMxn(sc.splitRentInstallment)}`,
     `• Anticipo de Rentas (propietario): referencia ${formatMxn(sc.ownerAdvanceSample)}+`,
     "",
     "3. PLANES Y FORMA DE PAGO",
-    "• Tu Renta: $0 anual (expediente digital y operación en WhatsApp; Check individual $1,499.99)",
-    "• Tu Renta Pro: $4,899 contado o $5,999.99 a plazos (hasta 4 Checks por cierre, Tlachito ilimitado, seguimiento automático y 10% kickback)",
+    "• Tu Renta: expediente digital y operación en WhatsApp. Check individual $1,499.99 + IVA acreditable a Pro.",
+    `• Tu Renta Pro: ${fullPriceText(sc.monthlyRent)}. Modalidad elegida: ${priceText(sc.monthlyRent,sc.proPaymentMonths)}. Tlachito ilimitado, conciliación y seguimiento automático.`,
     "• Con CLABE SPEI (respaldada por Stripe) activas productos y detección automática sin pedir capturas. Si no requieren productos, pueden pagar como sea. Propietario y cartera 100% de tu inmobiliaria.",
     "",
     `Demo interactiva personalizada: ${input.demoUrl}`,
@@ -110,17 +118,19 @@ export function buildExecutiveSummaryHtml(input: ExecutiveSummaryInput): string 
     monthlyRent: input.monthlyRent,
     ownDealsPerYear: input.ownDealsPerYear,
     referredDealsPerYear: input.referredDealsPerYear,
+    proPaymentMonths: input.proPaymentMonths,
   });
 
   const agency = escapeHtml(input.agencyName.trim() || "Tu inmobiliaria");
-  const prop = escapeHtml(input.propertyName.trim() || "Ámsterdam 73");
+  const prop = escapeHtml(input.propertyName.trim() || "Tu propiedad");
   const dateLabel = escapeHtml(input.generatedDate || "");
   const rTxt = escapeHtml(formatMxn(sc.monthlyRent));
   const commTotal = escapeHtml(formatMxn(sc.commissionTotal));
   const commSign = escapeHtml(formatMxn(sc.commissionSigning));
   const commDel = escapeHtml(formatMxn(sc.commissionDelivery));
-  const kickAnnual = escapeHtml(formatMxn(Math.round(sc.annualTotalKickback)));
-  const kickDeal = escapeHtml(formatMxn(sc.kickbackPerOwnDeal, true));
+  const ownAnnual = escapeHtml(sc.proQuote ? formatMxn(sc.annualOwnKickback,true) : "Por confirmar");
+  const refAnnual = escapeHtml(sc.proQuote ? formatMxn(sc.annualReferredKickback,true) : "Por confirmar");
+  
   const depInst = escapeHtml(formatMxn(sc.depositInstallment, true));
   const splitInst = escapeHtml(formatMxn(sc.splitRentInstallment));
   const ownerAdv = escapeHtml(formatMxn(sc.ownerAdvanceSample));
@@ -180,26 +190,27 @@ export function buildExecutiveSummaryHtml(input: ExecutiveSummaryInput): string 
     <p class="sub">Propiedad de referencia: <strong>${prop}</strong> · Renta mensual: <strong>${rTxt} MXN</strong> · Propietario y cartera 100% de tu inmobiliaria.</p>
 
     <div class="grid2">
-      <div class="kpi navy">
-        <div class="klabel">Adelanto de comisión 50/50 por cierre</div>
-        <div class="kval">+${commTotal}</div>
-        <div class="kfoot">${commSign} firma + ${commDel} entrega · $0 costo con CLABE SPEI</div>
+      ${input.operationFocus==="administracion"?"":`<div class="kpi navy">
+        <div class="klabel">Comisión pactada de ejemplo · adelanto 50/50</div>
+        <div class="kval">${commTotal}</div>
+        <div class="kfoot">${commSign} firma + ${commDel} primera renta · sujeto a evaluación</div>
       </div>
-      <div class="kpi green">
-        <div class="klabel">Kickback anual en Tu Renta Pro (10% + 10%)</div>
-        <div class="kval">~${kickAnnual}</div>
-        <div class="kfoot">${escapeHtml(carteraSubtitle)} · ~${kickDeal} sin IVA/cierre</div>
+      `}<div class="kpi green">
+        <div class="klabel">Beneficios Pro estimados (cobranza completa)</div>
+        <div class="kfoot" style="margin-top:8px">Saldo para futuras Pro</div><div class="kval">${ownAnnual}</div>
+        <div class="kfoot">Comisión por referidos</div><div class="kval">${refAnnual}</div>
+        <div class="kfoot">${escapeHtml(carteraSubtitle)} · referidos tras dos rentas pagadas.</div>
       </div>
     </div>
 
     <h2>Financiamientos opcionales (con CLABE SPEI · sujetos a evaluación)</h2>
     <div class="grid3">
-      <div class="box">
+      ${input.operationFocus==="administracion"?"":`<div class="box">
         <strong>Depósito financiado</strong>
         <div class="num">3 × ~${depInst}</div>
         <p>Cuotas para el inquilino al alta con Check aprobado.</p>
       </div>
-      <div class="box">
+      `}<div class="box">
         <strong>Renta Dividida</strong>
         <div class="num">2 × ${splitInst}</div>
         <p>Pagos quincenales para evitar atrasos y ampliar demanda.</p>
@@ -214,12 +225,12 @@ export function buildExecutiveSummaryHtml(input: ExecutiveSummaryInput): string 
     <h2>Planes disponibles</h2>
     <div class="grid2">
       <div class="box">
-        <strong>Tu Renta — $0 anual</strong>
-        <p>Expediente digital y operación en WhatsApp sin cuota fija. Check individual opcional en $1,499.99.</p>
+        <strong>Tu Renta</strong>
+        <p>Expediente digital y operación en WhatsApp. Check individual $1,499.99 + IVA, acreditable a Pro.</p>
       </div>
       <div class="box">
-        <strong>Tu Renta Pro — $4,899 contado ($5,999.99 plazos)</strong>
-        <p>Hasta 4 Checks del mismo cierre, doble firma, Tlachito ilimitado, seguimiento automático y 10% kickback sin IVA.</p>
+        <strong>Tu Renta Pro · ${escapeHtml(priceText(sc.monthlyRent,sc.proPaymentMonths))}</strong>
+        <p>${escapeHtml(fullPriceText(sc.monthlyRent))}. Tlachito ilimitado, conciliación y seguimiento automático.</p>
       </div>
     </div>
 

@@ -251,3 +251,168 @@ video::cue {
     padding: 0 !important;
   }
 }
+@font-face{font-family:'Plus Jakarta Sans';font-weight:200 800;font-display:swap;src:url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2')}
+:root{--ink:#111;--navy:#1f3a5f;--horizon:linear-gradient(115deg,#F2E1CF 0%,#F5EBE1 52%,#E1ECF4 100%)}
+#root{background:var(--horizon);min-height:100dvh;color:var(--ink)}
+.brandmark{font-size:2rem;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1.1}
+button:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+button.bg-\[\#111111\]{border-radius:999px}
+.cover{width:min(90%,1400px);margin:auto;min-height:100svh;display:flex;flex-direction:column}
+.cover header{display:flex;align-items:center;justify-content:space-between;padding:clamp(20px,4vh,42px) 0}
+.cover button{cursor:pointer;transition:background .2s,color .2s}
+.cover header button{background:#111;color:white;padding:13px 24px;font-size:.9rem;font-weight:600;border-radius:99px}
+.cover header button:hover{background:var(--navy)}
+.cover main{flex:1;display:grid;grid-template-columns:1fr 1.06fr;gap:6vw;align-items:center;padding:2vh 0 7vh}
+.cover h1{font-size:clamp(3rem,5.25vw,5.5rem);letter-spacing:-.06em;font-weight:700;line-height:1.07}
+.cover p{max-width:26em;font-size:clamp(1rem,1.28vw,1.22rem);line-height:1.55;margin:22px 0 32px;color:#444748}
+.paths button{display:flex;text-align:left;align-items:center;gap:20px;width:100%;padding:19px 12px;border-top:1px solid #1112}
+.paths button:last-child{border-bottom:1px solid #1112}
+.paths button:hover,.paths button:focus-visible{background:#ffffff70}
+.paths svg{color:var(--navy);flex-shrink:0}
+.paths strong,.paths small{display:block}
+.paths strong{font-weight:700;font-size:1.16rem;letter-spacing:-.025em}
+.paths small{color:#555;font-size:.9rem;margin-top:3px}
+.cover figure{position:relative;height:clamp(490px,72svh,790px);overflow:hidden;border-radius:32px}
+.cover img{width:100%;height:100%;object-fit:cover}
+@media(max-width:800px){.brandmark{font-size:1.5rem}.cover main{grid-template-columns:1fr;gap:30px}.cover figure{height:35svh;min-height:220px}.cover h1{font-size:clamp(2.6rem,10vw,4rem)}.paths button{padding:16px 4px;gap:14px}.cover p{margin:18px 0 24px}.cover header button{padding:10px 17px}}
+.cover .paths,.cover .start-tour{margin-top:2rem}.cover h1{overflow-wrap:anywhere;text-wrap:balance}.cover.personalized h1{font-size:clamp(2.1rem,3.8vw,4rem)}.start-tour{background:#111;color:white;border-radius:99px;padding:16px 26px;font-weight:600}.start-tour:hover{background:#1f3a5f}
+.business-title{font-size:clamp(2rem,4vw,3.45rem);line-height:1.12;letter-spacing:-.05em;font-weight:700;text-align:center;text-wrap:balance;margin-bottom:clamp(24px,5vh,54px)}
+.count-row,.counter{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.count-row{padding:clamp(14px,2.5vh,26px) 0;border-top:1px solid #1112;font-size:clamp(1rem,1.55vw,1.3rem);font-weight:600;letter-spacing:-.025em}
+.count-row:last-of-type{border-bottom:1px solid #1112}
+.counter{gap:4px}
+.counter button{border-radius:50%;background:#fff9;width:44px;height:44px;font-size:22px;cursor:pointer;transition:background .18s}
+.counter button:hover{background:white}.counter button:disabled{opacity:.4}
+.counter input{font-size:clamp(1.6rem,2.5vw,2rem);font-weight:700;letter-spacing:-.05em;text-align:center;width:7ch;font-variant-numeric:tabular-nums;border-radius:12px}
+.counter input:focus{outline:2px solid #1F3A5F;background:#ffffff90}
+@media(max-width:670px){.count-row{flex-direction:column;text-align:center;gap:10px;text-wrap:balance}.business-title{font-size:1.85rem}.counter{gap:12px}}
+
+/* Interior presentation headers, using the approved portada's editorial system.
+   The brandmark remains reserved for the tlach.ai wordmark. */
+.demo-topbar {
+  width: 100%;
+  height: 64px;
+  flex: 0 0 64px;
+  margin: 0 auto;
+  padding-inline: clamp(20px, 5vw, 72px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #111111;
+  background: transparent;
+}
+.demo-topbar--presentation {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto minmax(110px, 1fr);
+}
+.demo-topbar-logo.brandmark {
+  justify-self: start;
+  font-size: clamp(1.4rem, 2.25vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -.065em;
+  line-height: 1.05;
+  padding: 0;
+}
+.demo-topbar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.1vw, 32px);
+  color: #444748;
+  font-size: 13px;
+  font-weight: 550;
+}
+.demo-topbar-actions { justify-self: end; }
+.demo-topbar-progress {
+  height: 2px;
+  width: 100%;
+  background: #11111112;
+}
+.demo-chapter-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.demo-chapter-copy { width: 100%; }
+.demo-chapter-title {
+  font-size: clamp(1.65rem, 2.8vw, 2.45rem);
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -.052em;
+  line-height: 1.12;
+  text-wrap: pretty;
+  margin: 0 0 7px;
+}
+.demo-chapter-context {
+  font-size: clamp(12px, 1.1vw, 14px);
+  color: #555555;
+  font-weight: 450;
+  line-height: 1.5;
+  max-width: 65ch;
+  margin: 0;
+}
+.demo-chapter-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.demo-card-heading {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -.025em;
+  line-height: 1.35;
+  margin: 0;
+}
+@media(max-width: 767px) {
+  .demo-topbar { height: 58px; flex-basis: 58px; padding-inline: 16px; gap: 10px; }
+  .demo-topbar--presentation { display: flex; }
+  .demo-topbar-nav { display: none; }
+  .demo-chapter-title { font-size: clamp(1.65rem,6vw,2.1rem); }
+}
+@media(min-width: 768px) and (max-width: 1000px) {
+  .demo-topbar { padding-inline: 24px; }
+  .demo-topbar--presentation { grid-template-columns: auto minmax(0,1fr) auto; }
+  .demo-topbar-nav { gap: 13px; font-size: 12px; }
+}
+@media(min-width: 1024px) and (max-height: 760px) {
+  .demo-topbar { height: 52px; flex-basis: 52px; }
+  .demo-chapter-title { font-size: clamp(1.5rem,2.4vw,1.95rem); }
+  .demo-chapter-header { gap: 6px; }
+  .demo-chapter-context { font-size: 12px; }
+}
+@media(min-width:1024px) {
+  .demo-console-stage {
+    justify-content: flex-start;
+    padding-top: clamp(0px, 2vh, 18px);
+  }
+  .demo-console-stage .demo-chapter-header {
+    min-height: 90px;
+  }
+}
+@media(min-width:1024px) and (max-height:760px) {
+  .demo-console-stage { padding-top: 0; }
+  .demo-console-stage .demo-chapter-header { min-height: 64px; }
+}
+
+@media(min-width:1024px) {
+ .demo-console-stage.plan-compare-full { height:auto; max-height:none; padding-top:0; }
+ .demo-console-stage.plan-compare-full .demo-chapter-header { min-height:64px; }
+}
+@media(min-width:1024px) and (max-height:800px) {
+ .plan-compare-card button { padding-top:8px; padding-bottom:8px; }
+ .plan-compare-card .divide-y > div { padding-top:6px; padding-bottom:6px; }
+ .plan-compare-card .divide-y > div span { font-size:13px; }
+ .plan-compare-full .demo-chapter-header { min-height:52px !important; }
+}
+
+@media(min-width:1024px){
+ .demo-console-stage.economics-full{height:auto;max-height:none;padding-top:0;}
+ .demo-console-stage.economics-full .demo-chapter-header{min-height:64px;}
+}
+@media(min-width:1024px) and (max-height:760px){
+ .economics-full .demo-chapter-header{min-height:52px!important;}
+ .operation-economics{gap:8px;}
+}

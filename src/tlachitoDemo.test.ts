@@ -30,7 +30,7 @@ test("Tlachito simulator scales adelanto answers to custom rent and reflects 10%
   const kb = getTlachitoReply("¿Cuánto gano de kickback con Pro?");
   assert.equal(kb.topic, "kickbacks");
   assert.ok(kb.text.includes("10%"));
-  assert.ok(kb.text.includes("$422"));
+  assert.ok(kb.cardLines?.some(l=>l.includes("$589.90")));
   assert.equal(kb.text.includes("15%"), false);
   assert.equal(kb.text.includes("$633"), false);
 });
@@ -72,7 +72,7 @@ test("Tlachito simulator answers every Spanish FAQ question directly inside the 
 
   const planes = getTlachitoReply("¿Cuál es la diferencia práctica entre Tu Renta y Tu Renta Pro?");
   assert.equal(planes.topic, "planes");
-  assert.ok(planes.text.includes("$4,899"));
+  assert.ok(planes.text.includes("$5,899.00"));
   assert.ok(planes.text.includes("CLABE SPEI"));
   assert.equal(planes.text.includes("1%"), false);
   assert.equal(planes.action?.slide, 5);

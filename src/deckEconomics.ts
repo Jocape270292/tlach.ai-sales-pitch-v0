@@ -1,5 +1,30 @@
 export const DEFAULT_RENT = 24500;
-export const PRO_CONTADO_PRICE = 4899;
+export type PaymentMonths = 1 | 3 | 6;
+export const CHECK_PRICE = 1499.99;
+export const PRO_PRICE_CAP = 15000;
+export const PAYMENT_MONTHS = [1, 3, 6] as const;
+export function roundMoney(value: number): number { return Math.round((value + Number.EPSILON) * 100) / 100; }
+export function normalizePaymentMonths(value: unknown): PaymentMonths { return value === 3 || value === "3" ? 3 : value === 6 || value === "6" ? 6 : 1; }
+export function quotePro(monthlyRent: number, months: PaymentMonths = 1) {
+  if (!Number.isFinite(monthlyRent) || monthlyRent < 12000) return null;
+  const base = monthlyRent < 20000 ? 4899 : monthlyRent < 30000 ? 5899 : monthlyRent < 40000 ? 6899 : monthlyRent <= 45000 ? 8499 : Math.min(PRO_PRICE_CAP, monthlyRent * .25);
+  const net = roundMoney(Math.min(PRO_PRICE_CAP, base * (months === 3 ? 1.1 : months === 6 ? 1.2 : 1)));
+  const gross = roundMoney(net * (1 + IVA_RATE));
+  const installments = (total: number) => {
+    const cents = Math.round(total * 100);
+    const part = Math.floor(cents / months);
+    return Array.from({ length: months }, (_, i) => (i === months - 1 ? cents - part * (months - 1) : part) / 100);
+  };
+  return {months, net, gross, payments: installments(gross), netPayments: installments(net)};
+}
+export function priceText(monthlyRent: number, months: PaymentMonths = 1): string {
+  const q = quotePro(monthlyRent, months);
+  if (!q) return "Precio por confirmar (renta menor a $12,000)";
+  return months === 1 ? `${formatMxn(q.net, true)} + IVA de contado` : `${months} pagos de ${formatMxn(q.netPayments[0], true)} + IVA (total ${formatMxn(q.net, true)} + IVA; último pago ajustado por centavos)`;
+}
+export function fullPriceText(monthlyRent: number): string {
+  return quotePro(monthlyRent) ? PAYMENT_MONTHS.map(m => priceText(monthlyRent,m)).join(" · ") : priceText(monthlyRent);
+}
 export const IVA_RATE = 0.16;
 export const KICKBACK_RATE_OWN = 0.1;
 export const KICKBACK_RATE_REFERRED = 0.1;
@@ -9,12 +34,15 @@ export interface ScenarioInput {
   monthlyRent: number;
   ownDealsPerYear: number;
   referredDealsPerYear: number;
+  proPaymentMonths?: PaymentMonths;
 }
 
 export interface RentalScenario {
   monthlyRent: number;
   ownDealsPerYear: number;
   referredDealsPerYear: number;
+  proPaymentMonths: PaymentMonths;
+  proQuote: ReturnType<typeof quotePro>;
   depositTotal: number;
   depositInstallment: number;
   splitRentInstallment: number;
@@ -36,7 +64,9 @@ export function clampNumber(value: number, min: number, max: number, fallback: n
 }
 
 export function calculateRentalScenario(input: ScenarioInput): RentalScenario {
-  const monthlyRent = clampNumber(input.monthlyRent, 5000, 250000, DEFAULT_RENT);
+  const monthlyRent = Number.isFinite(input.monthlyRent) ? roundMoney(Math.max(5000, Math.min(250000, input.monthlyRent))) : DEFAULT_RENT;
+  const proPaymentMonths = normalizePaymentMonths(input.proPaymentMonths);
+  const proQuote = quotePro(monthlyRent, proPaymentMonths);
   const ownDealsPerYear = clampNumber(input.ownDealsPerYear, 0, 500, 12);
   const referredDealsPerYear = clampNumber(input.referredDealsPerYear, 0, 500, 8);
 
@@ -48,19 +78,21 @@ export function calculateRentalScenario(input: ScenarioInput): RentalScenario {
   const commissionSigning = Math.round((monthlyRent / 2) * 100) / 100;
   const commissionDelivery = Math.round((monthlyRent - commissionSigning) * 100) / 100;
 
-  const proNetOfIva = PRO_CONTADO_PRICE / (1 + IVA_RATE);
+  const proNetOfIva = proQuote?.net ?? 0;
   const kickbackPerOwnDeal = Math.round(proNetOfIva * KICKBACK_RATE_OWN * 100) / 100;
   const kickbackPerReferredDeal = Math.round(proNetOfIva * KICKBACK_RATE_REFERRED * 100) / 100;
 
-  const annualOwnKickback = Math.round(ownDealsPerYear * kickbackPerOwnDeal);
-  const annualReferredKickback = Math.round(referredDealsPerYear * kickbackPerReferredDeal);
-  const annualTotalKickback = annualOwnKickback + annualReferredKickback;
+  const annualOwnKickback = roundMoney(ownDealsPerYear * kickbackPerOwnDeal);
+  const annualReferredKickback = roundMoney(referredDealsPerYear * kickbackPerReferredDeal);
+  const annualTotalKickback = roundMoney(annualOwnKickback + annualReferredKickback);
   const annualSigningAdvanceLiquidity = Math.round(ownDealsPerYear * commissionSigning);
 
   return {
     monthlyRent,
     ownDealsPerYear,
     referredDealsPerYear,
+    proQuote,
+    proPaymentMonths,
     depositTotal,
     depositInstallment,
     splitRentInstallment,
@@ -103,6 +135,7 @@ export function sanitizeBookingUrl(raw: string): string | null {
 
 export interface DeckQueryParams {
   monthlyRent?: number;
+  proPaymentMonths?: PaymentMonths;
   ownDealsPerYear?: number;
   referredDealsPerYear?: number;
   bookingUrl?: string;
@@ -119,11 +152,12 @@ export function sanitizeWhatsAppDigits(raw: string): string {
 export function parseDeckQueryParams(search: string): DeckQueryParams {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const out: DeckQueryParams = {};
+  if (params.has("plazos")) out.proPaymentMonths = normalizePaymentMonths(params.get("plazos"));
 
   const rentaRaw = params.get("renta");
   if (rentaRaw !== null && rentaRaw.trim() !== "") {
     const n = Number(rentaRaw.replace(/[^0-9.]/g, ""));
-    if (Number.isFinite(n) && n > 0) out.monthlyRent = clampNumber(n, 5000, 250000, DEFAULT_RENT);
+    if (Number.isFinite(n) && n > 0) out.monthlyRent = roundMoney(Math.max(5000, Math.min(250000,n)));
   }
 
   const propiasRaw = params.get("propias");
@@ -164,9 +198,14 @@ export function parseDeckQueryParams(search: string): DeckQueryParams {
 }
 
 export interface PersonalizedDemoUrlInput {
+  operationFocus?: string;
+  teamSize?: number;
+  managedProperties?: number;
+  monthlyRentalsOperated?: number;
   agencyName?: string;
   propertyName?: string;
   monthlyRent?: number;
+  proPaymentMonths?: PaymentMonths;
   ownDealsPerYear?: number;
   referredDealsPerYear?: number;
   carteraCustomized?: boolean;
@@ -183,6 +222,11 @@ export function buildPersonalizedDemoUrl(baseUrl: string, input: PersonalizedDem
     url = new URL(fallbackBase);
   }
   url.search = "";
+  if (input.operationFocus) url.searchParams.set("perfil", input.operationFocus);
+  if (input.teamSize) url.searchParams.set("personas", String(input.teamSize));
+  if (input.managedProperties) url.searchParams.set("cartera", String(input.managedProperties));
+  if (input.monthlyRentalsOperated && input.operationFocus !== "administracion") url.searchParams.set("cierres", String(input.monthlyRentalsOperated));
+  if (input.proPaymentMonths) url.searchParams.set("plazos", String(input.proPaymentMonths));
 
   const agency = (input.agencyName || "").trim();
   if (agency && agency !== "Tu inmobiliaria") {
@@ -195,7 +239,7 @@ export function buildPersonalizedDemoUrl(baseUrl: string, input: PersonalizedDem
   }
 
   if (input.monthlyRent !== undefined) {
-    const rent = clampNumber(input.monthlyRent, 5000, 250000, DEFAULT_RENT);
+    const rent = roundMoney(Math.max(5000, Math.min(250000,input.monthlyRent)));
     url.searchParams.set("renta", String(rent));
   }
 

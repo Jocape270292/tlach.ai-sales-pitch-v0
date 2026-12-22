@@ -1,3 +1,4 @@
+import {calculateRentalScenario} from "./deckEconomics";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPersonalizedDemoUrl, parseDeckQueryParams } from "./deckEconomics";
@@ -154,7 +155,7 @@ test("WhatsApp quick registration builder formats message, gates portfolio count
   assert.ok(msgDefaultCartera.includes("carlos@condesahomes.mx"));
   assert.ok(msgDefaultCartera.includes("Tu Renta Pro ($4,899)"));
   assert.ok(msgDefaultCartera.includes("$35,000/mes"));
-  assert.ok(msgDefaultCartera.includes("$17,500 firma + $17,500 entrega"));
+  assert.ok(msgDefaultCartera.includes("$17,500 firma + $17,500 primera renta"));
   assert.ok(!msgDefaultCartera.includes("rentas propias/año"));
   assert.ok(!msgDefaultCartera.includes("referidas/año"));
 
@@ -311,8 +312,11 @@ test("executive commercial summary generator formats downloadable HTML, plain te
 
   const text = buildExecutiveSummaryText(input);
   assert.ok(text.includes("Masaryk 114 ($36,000/mes)"));
-  assert.ok(text.includes("$36,000 ($18,000 a la firma + $18,000 a entrega de llaves)"));
+  assert.ok(text.includes("$36,000 ($18,000 a la firma + $18,000 con la primera renta)"));
   assert.ok(text.includes("20 rentas propias/año + 10 referidas/año"));
+  assert.ok(text.includes("$6,899.00"));
+  assert.ok(text.includes("$7,588.90"));
+  assert.ok(text.includes("$8,278.80"));
   assert.ok(text.includes("Depósito financiado"));
   assert.ok(text.includes("Renta Dividida"));
   assert.ok(text.includes("Anticipo de Rentas"));
@@ -324,7 +328,7 @@ test("executive commercial summary generator formats downloadable HTML, plain te
   assert.ok(html.includes("<!doctype html>"));
   assert.ok(html.includes("Nido &amp; Socios &lt;CDMX&gt;"));
   assert.ok(!html.includes("<CDMX>"));
-  assert.ok(html.includes("+$36,000"));
+  assert.ok(html.includes("$36,000"));
   assert.ok(html.includes("@media print"));
   assert.ok(html.includes("CLABE SPEI"));
   assert.ok(html.includes("como sea"));
@@ -365,6 +369,7 @@ test("agency presets, pre-demo operation questionnaire profile, and 3-step activ
   assert.equal(st.propertyName, "Unidad Lindavista · Depto 4B");
   assert.equal(st.monthlyRent, 9500);
   assert.equal(st.monthlyRentalsOperated, 35);
+  assert.equal(st.ownDealsPerYear, 0);
   assert.equal(st.referredDealsPerYear, 0);
   assert.equal(st.orgProfileId, "administradora");
   assert.equal(st.economicSegmentId, "popular");
@@ -379,22 +384,22 @@ test("homologated 5-act chronology locks Acts 01-04 to Amsterdam 73 ($24,500) an
   assert.equal(adminChapters.length, 6);
   assert.deepEqual(
     adminChapters.map((c) => c.label),
-    ["Hoy", "Cobrar", "Atender", "Colocación", "Financiamientos", "Tu operación"]
+    ["Hoy", "Cobrar", "Atender", "Tu Renta vs Pro", "Mercado", "Tu operación"]
   );
   const ambasChapters = getOperationChapters("ambas");
-  assert.equal(ambasChapters.length, 6);
+  assert.equal(ambasChapters.length, 8);
   assert.deepEqual(
     ambasChapters.map((c) => c.label),
-    ["Hoy", "Colocación", "Cobrar", "Atender", "Financiamientos", "Tu operación"]
+    ["Hoy", "Colocación", "Cobrar", "Atender", "Tu Renta vs Pro", "Mercado", "Financiamientos", "Tu operación"]
   );
   const colocChapters = getOperationChapters("colocacion");
   assert.deepEqual(
     colocChapters.map((c) => c.label),
-    ["Hoy", "Colocación", "Financiamientos", "Tu operación"]
+    ["Hoy", "Colocación", "Tu Renta vs Pro", "Mercado", "Financiamientos", "Tu operación"]
   );
   assert.deepEqual(
     colocChapters.map((c) => c.code),
-    ["01", "02", "03", "04"]
+    ["01", "02", "03", "04", "05", "06"]
   );
   assert.equal(getInitialChapterSlide("administracion"), 0);
   assert.equal(getInitialChapterSlide("colocacion"), 0);
@@ -490,3 +495,89 @@ test("interactive Act 02 Cobrar stage emits plain-Spanish CLABE SPEI (Stripe) an
 });
 
 
+
+test("same revised price applies to WhatsApp, summary, share URL and commercial scenario", () => {
+  let st = createInitialImmersiveState({monthlyRent:15000, ownDealsPerYear:10,referredDealsPerYear:5,proPaymentMonths:6});
+  st=updateScenarioState(st,{carteraCustomized:true});
+  const input=createExecutiveSummaryInput(st,"https://tlach.ai/demo");
+  const summary=buildExecutiveSummaryText(input);
+  assert.ok(summary.includes("$5,878.80"));
+  assert.ok(summary.includes("$2,939.40"));
+  assert.ok(summary.includes("plazos=6"));
+  const chat=applyTlachitoFreeTextState(st,"¿Cuánto gano de kickback?", "10:00");
+  assert.ok(chat.messages.at(-1)?.text.includes("$5,878.80"));
+});
+
+test("personal conversation never mixes the example property or historical messages", () => {
+  let st=createInitialImmersiveState({agencyName:"Rendara",monthlyRent:15000});
+  st=applySceneBeatState(st, buildUserOperationSummaryBeat(st), "10:00");
+  assert.equal(st.messages.at(-1)?.conversation,"operation");
+  assert.equal(st.messages.at(-1)?.operationSummary,true);
+  assert.ok(st.messages.at(-1)?.text.includes("Rendara"));
+  assert.ok(!st.messages.at(-1)?.text.includes("Ámsterdam"));
+  assert.ok(st.messages.filter(m=>m.conversation==="operation").length===1);
+  st=applyTlachitoFreeTextState(st,"¿Cómo cobro una renta?", "10:01","operation");
+  const personal = st.messages.filter(m=>m.conversation==="operation");
+  assert.equal(personal.length,2);
+  assert.ok(personal.every(m=>!/Ámsterdam|Daniela/.test(m.text)));
+  assert.equal(st.paymentSettled,false);
+  st=updateScenarioState(st,{monthlyRent:30000});
+  assert.ok(st.messages.find(m=>m.operationSummary)?.cardLines?.some(l=>l.includes("$30,000")));
+});
+
+test("personalized live journey uses the prospect rent and no hardcoded recorded example", async()=>{
+ const {buildPersonalizedJourneyBeats,personalizedProperty}=await import("./immersiveEngine");
+ const st=createInitialImmersiveState({agencyName:"Rendara",monthlyRent:15000,propertyName:"Tu propiedad"});
+ const coloc=buildPersonalizedJourneyBeats(st,"colocacion");
+ const atender=buildPersonalizedJourneyBeats(st,"atender");
+ const fin=buildPersonalizedJourneyBeats(st,"financiamientos");
+ const cob=["spei-step-0","spei-step-1","spei-step-2"].flatMap(k=>buildCobrarInteractiveBeats(k as any,st));
+ for(const steps of [coloc,atender,fin,cob]){
+  const text=JSON.stringify(steps);
+  assert.ok(text.includes("$15,000"));
+  assert.ok(!/Ámsterdam|Amsterdam|24,500/.test(text));
+ }
+ assert.ok(JSON.stringify(fin).includes("$5,000.00"));
+ assert.ok(JSON.stringify(fin).includes("$7,500.00"));
+ assert.equal(personalizedProperty(st),"Tu propiedad");
+});
+
+test("Tu Renta vs Pro has an independent chapter and switches the same rent in WhatsApp",async()=>{
+ const {buildPlanPreviewMessages}=await import("./immersiveEngine");
+ const st=createInitialImmersiveState({monthlyRent:17000});
+ const basic=buildPlanPreviewMessages(st,"basic");
+ const pro=buildPlanPreviewMessages(st,"pro");
+ assert.ok(basic.every(m=>m.conversation==="plans"));
+ assert.ok(pro.every(m=>m.conversation==="plans"));
+ assert.ok(JSON.stringify(basic).includes("$17,000"));
+ assert.ok(JSON.stringify(pro).includes("$17,000"));
+ assert.ok(JSON.stringify(basic).includes("asistencia limitada"));
+ assert.ok(JSON.stringify(pro).includes("ilimitado"));
+ assert.ok(JSON.stringify(pro).includes("conciliará"));
+ for(const focus of ["administracion","colocacion","ambas"] as const) {
+   const ch=getOperationChapters(focus);
+   const i=ch.findIndex(c=>c.label==="Tu Renta vs Pro");
+   assert.ok(i>0&&i<ch.findIndex(c=>c.label==="Tu operación"));
+ }
+});
+
+test("profile boundaries apply to chapters, videos and placement plan examples",async()=>{
+ const {getOperationChapters,getProfileVideos,buildPlanPreviewMessages}=await import("./immersiveEngine");
+ const coloc=getOperationChapters("colocacion").map(c=>c.slide);
+ const admin=getOperationChapters("administracion").map(c=>c.slide);
+ assert.ok(!coloc.includes(3)&&!coloc.includes(4));
+ assert.ok(!admin.includes(1)&&!admin.includes(5));
+ assert.deepEqual(getProfileVideos("colocacion"),["colocacion","planes","financiamientos"]);
+ assert.deepEqual(getProfileVideos("administracion"),["cobrar","atender","planes"]);
+ const st={...createInitialImmersiveState({monthlyRent:17000}),operationFocus:"colocacion" as const};
+ assert.ok(!JSON.stringify(buildPlanPreviewMessages(st,"pro")).includes("conciliará"));
+});
+
+test("editing a monthly rent preserves the exact pricing bracket boundary and profile",()=>{
+ const st={...createInitialImmersiveState({monthlyRent:18500}),operationFocus:"colocacion" as const};
+ const next=updateScenarioState(st,{monthlyRent:19999.99});
+ assert.equal(next.monthlyRent,19999.99);
+ assert.equal(next.operationFocus,"colocacion");
+ assert.equal(calculateRentalScenario(next).proQuote?.net,4899);
+ assert.equal(calculateRentalScenario(updateScenarioState(next,{monthlyRent:20000})).proQuote?.net,5899);
+});
