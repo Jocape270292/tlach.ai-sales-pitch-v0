@@ -1,4 +1,4 @@
-import { calculateRentalScenario, clampNumber, DEFAULT_RENT, formatMxn } from "./deckEconomics";
+import { calculateRentalScenario, clampNumber, roundMoney, DEFAULT_RENT, formatMxn, priceText, fullPriceText, normalizePaymentMonths, type PaymentMonths } from "./deckEconomics";
 import { getTlachitoReply, type TlachitoAction } from "./tlachitoDemo";
 
 export type ScrollSectionId = "hero" | "colocacion" | "cobrar" | "atender" | "preguntas";
@@ -15,7 +15,7 @@ export type EvidenceKind = "check_pdf" | "receipt_pdf" | "leak_photo";
  * 5 = Completed! Full rental operated -> Registrarme + free WhatsApp play
  */
 export type PlayableStage = 0 | 1 | 2 | 3 | 4 | 5;
-export type PitchSlideIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type PitchSlideIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface PlayableStageMeta {
   stage: PlayableStage;
@@ -83,7 +83,7 @@ export const DEMO_VIDEOS: readonly DemoVideo[] = [
     id: "planes",
     slideNumber: 5,
     shortTitle: "04. Tu Renta vs. Pro",
-    title: "Tu Renta ($0) vs. Tu Renta Pro ($4,899): expediente vs. automatización",
+    title: "Tu Renta vs. Tu Renta Pro: expediente vs. automatización",
     summary: "Qué incluye cada plan y cuándo conviene activar automatización completa.",
     duration: "0:24",
     src: "/assets/demos/demo-tu-renta-vs-pro-v5.mp4",
@@ -267,7 +267,7 @@ export const ACTIVATION_CHECKLIST_STEPS: readonly ActivationChecklistStep[] = [
     stepNumber: "02",
     timing: "5 min",
     title: "Sube tu primera renta",
-    detail: "Elige Tu Renta ($0) o Pro ($4,899) y lanza el Check.",
+    detail: "Elige Tu Renta o Tu Renta Pro y lanza el Check.",
   },
   {
     id: "domicile_and_advance",
@@ -426,7 +426,7 @@ export const OPERATION_PAINS: readonly OperationPainOption[] = [
     area: "Colocación",
     label: "Cobrar lento mis comisiones de cierre",
     shortTag: "Adelanto 50/50 a $0",
-    description: "Adelantar 50% a la firma y 50% a entrega de llaves sin costo.",
+    description: "Adelantar 50% a la firma y 50% con la primera renta sin costo.",
     targetSlide: 2,
     ctaLabel: "Ver Adelanto 50/50",
   },
@@ -447,7 +447,11 @@ export interface ChatBubbleButton {
   targetSection?: ScrollSectionId;
 }
 
+export type ChatContext = "case" | "operation" | "plans";
+export type PlanPreviewMode = "basic" | "pro";
 export interface ChatMessage {
+  conversation?: ChatContext;
+  operationSummary?: boolean;
   id: string;
   side: "in" | "out" | "divider";
   text: string;
@@ -463,6 +467,8 @@ export interface ChatMessage {
 }
 
 export interface SceneBeat {
+  conversation?: ChatContext;
+  operationSummary?: boolean;
   delayMs: number;
   side: "in" | "out" | "divider";
   text: string;
@@ -499,6 +505,7 @@ export interface ImmersiveState {
   monthlyRent: number;
   ownDealsPerYear: number;
   referredDealsPerYear: number;
+  proPaymentMonths?: PaymentMonths;
   carteraCustomized: boolean;
   agencyName: string;
   propertyName: string;
@@ -506,6 +513,8 @@ export interface ImmersiveState {
   orgProfileId?: OrgOperationProfileId;
   economicSegmentId?: EconomicSegmentId;
   operationFocus?: OperationFocus;
+  teamSize?: number;
+  managedProperties?: number;
   monthlyRentalsOperated?: number;
   bookingUrl: string;
   whatsappPhone: string;
@@ -562,6 +571,7 @@ export function getPlayableStageMeta(state: ImmersiveState): PlayableStageMeta {
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
   const rTxt = formatMxn(sc.monthlyRent);
   const halfTxt = formatMxn(sc.commissionSigning);
@@ -582,7 +592,7 @@ export function getPlayableStageMeta(state: ImmersiveState): PlayableStageMeta {
         stepIndex: 2,
         badge: "Paso 2 de 4 · Firma y liquidez",
         headline: "Check verificado en WhatsApp. Listo para decisión del propietario.",
-        cue: `Expediente verificable en minutos para que el propietario decida y tú adelantes ${rTxt} (${halfTxt} firma + ${halfTxt} llaves) sin costo al domiciliar.`,
+        cue: `Expediente verificable en minutos para que el propietario decida y tú adelantes ${rTxt} (${halfTxt} firma + ${halfTxt} primera renta) sin costo al domiciliar.`,
         ctaLabel: `Firmar y adelantar ${rTxt} →`,
       };
     case 2:
@@ -626,6 +636,7 @@ export function getPlayableStageMeta(state: ImmersiveState): PlayableStageMeta {
 }
 
 export interface InitialStateOverrides {
+  proPaymentMonths?: PaymentMonths;
   monthlyRent?: number;
   ownDealsPerYear?: number;
   referredDealsPerYear?: number;
@@ -637,7 +648,7 @@ export interface InitialStateOverrides {
 }
 
 export function createInitialImmersiveState(overrides: InitialStateOverrides = {}): ImmersiveState {
-  const monthlyRent = clampNumber(overrides.monthlyRent ?? DEFAULT_RENT, 5000, 250000, DEFAULT_RENT);
+  const monthlyRent = roundMoney(Math.max(5000,Math.min(250000,Number.isFinite(overrides.monthlyRent)?overrides.monthlyRent!:DEFAULT_RENT)));
   const ownDealsPerYear = clampNumber(overrides.ownDealsPerYear ?? 12, 0, 500, 12);
   const referredDealsPerYear = clampNumber(overrides.referredDealsPerYear ?? 8, 0, 500, 8);
   const propertyName = (overrides.propertyName || "Ámsterdam 73").trim() || "Ámsterdam 73";
@@ -658,6 +669,7 @@ export function createInitialImmersiveState(overrides: InitialStateOverrides = {
     monthlyRent,
     ownDealsPerYear,
     referredDealsPerYear,
+    proPaymentMonths: normalizePaymentMonths(overrides.proPaymentMonths),
     carteraCustomized: false,
     agencyName: (overrides.agencyName || "Tu inmobiliaria").trim() || "Tu inmobiliaria",
     propertyName,
@@ -701,6 +713,7 @@ export function buildPlayableMoveBeats(state: ImmersiveState, targetStage: 1 | 2
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
   const prop = state.propertyName;
   const slug = prop.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "Amsterdam_73";
@@ -752,7 +765,7 @@ export function buildPlayableMoveBeats(state: ImmersiveState, targetStage: 1 | 2
         cardTitle: `Comisión adelantada · ${rTxt} MXN`,
         cardLines: [
           `01 · A la firma (50%): ${h1Txt}`,
-          `02 · A la entrega de llaves (50%): ${h2Txt}`,
+          `02 · Con la primera renta (50%): ${h2Txt}`,
           "$0 costo al domiciliar la renta · Sin cargo al inquilino",
         ],
         primaryAction: {
@@ -906,6 +919,8 @@ export function applySceneBeatState(state: ImmersiveState, beat: SceneBeat, time
         side: beat.side,
         time,
         text: beat.text,
+        conversation: beat.conversation,
+        operationSummary: beat.operationSummary,
         attachment: beat.attachment,
         cardTitle: beat.cardTitle,
         cardLines: beat.cardLines,
@@ -920,7 +935,8 @@ export function applySceneBeatState(state: ImmersiveState, beat: SceneBeat, time
 export function appendFaqMenuState(
   state: ImmersiveState,
   heading = "Claro, ¿qué quieres saber?",
-  time = "10:20"
+  time = "10:20",
+  conversation: ChatContext = "case"
 ): ImmersiveState {
   const nextSeq = state.messageSeq + 1;
   return {
@@ -934,6 +950,7 @@ export function appendFaqMenuState(
         side: "in",
         time,
         text: heading,
+        conversation,
         menuKind: "faq",
       },
     ],
@@ -944,7 +961,8 @@ export function createOutgoingUserMessage(
   state: ImmersiveState,
   text: string,
   faqId?: string,
-  time = "10:20"
+  time = "10:20",
+  conversation: ChatContext = "case"
 ): ImmersiveState {
   const clean = text.trim();
   if (!clean) return state;
@@ -961,6 +979,7 @@ export function createOutgoingUserMessage(
         side: "out",
         time,
         text: clean,
+        conversation,
       },
     ],
   };
@@ -969,9 +988,26 @@ export function createOutgoingUserMessage(
 export function applyTlachitoFreeTextState(
   state: ImmersiveState,
   userMessage: string,
-  time = "10:20"
+  time = "10:20",
+  conversation: ChatContext = "case"
 ): ImmersiveState {
-  const reply = getTlachitoReply(userMessage, state.monthlyRent);
+  let reply = getTlachitoReply(userMessage, state.monthlyRent, state.proPaymentMonths, state.ownDealsPerYear, state.referredDealsPerYear);
+  if (conversation === "operation" || conversation === "plans") {
+    if (reply.topic === "atender") {
+      reply = { ...reply, text: "En tu cartera, Tlachito registra incidencias, consulta el acuerdo de renta y coordina proveedores. Tú autorizas la visita; no he agendado nada.", cardTitle: "Incidencias de tu cartera", cardLines: ["Registro y seguimiento", "Proveedor y autorización"], action: {label:"Ver cómo funciona", action:"play_demo", slide:4,startSec:0} };
+    } else if (reply.topic === "colocacion") {
+      reply = {...reply, text: "Para una nueva renta de tu operación, se envía un enlace de Check al candidato; tú y el propietario revisan la evidencia y toman la decisión. Después se genera el contrato para firma.", cardTitle:"Colocación de tu propiedad", cardLines:["Enlace y documentos","Check, contrato y firma"], action:{label:"Ver el proceso", action:"play_demo",slide:2,startSec:0}};
+    } else if (reply.topic === "cobrar" && /Ámsterdam|Daniela/.test(reply.text)) {
+      reply = {...reply, text: "Cada renta puede conciliarse y confirmarse al acreditar un pago por SPEI. En tu cartera podrás dar seguimiento a los recibos y los saldos por propiedad; todavía no se ha registrado un pago real aquí.", cardTitle:"Cobros de tu cartera",cardLines:["Conciliación automática según el método de pago","Saldo y comprobante de cada renta"]};
+    } else if (reply.text.includes("Ámsterdam 73")) {
+      reply = {...reply,text:reply.text.replaceAll("Ámsterdam 73","tu operación")};
+    }
+  }
+  if (conversation === "case") {
+    const prop=personalizedProperty(state);
+    const personalize=(value:string)=>value.replace(/Ámsterdam 73/g,prop);
+    reply={...reply,text:personalize(reply.text),cardTitle:reply.cardTitle?personalize(reply.cardTitle):undefined,cardLines:reply.cardLines?.map(personalize)};
+  }
   const nextSeq = state.messageSeq + 1;
 
   let placementStep = state.placementStep;
@@ -983,18 +1019,18 @@ export function applyTlachitoFreeTextState(
   let leakUnlocked = state.leakUnlocked;
   let islandStatus = state.islandStatus;
 
-  if (reply.topic === "colocacion") {
+  if (conversation === "case" && reply.topic === "colocacion") {
     placementStep = 5;
     placementCompleted = true;
     checkUnlocked = true;
     islandStatus = `Alta iniciada · ${formatMxn(state.monthlyRent)}`;
-  } else if (reply.topic === "cobrar") {
+  } else if (conversation === "case" && reply.topic === "cobrar") {
     placementStep = 5;
     placementCompleted = true;
     paymentSettled = true;
     receiptUnlocked = true;
     islandStatus = "Pago acreditado · Saldo $0";
-  } else if (reply.topic === "atender") {
+  } else if (conversation === "case" && reply.topic === "atender") {
     placementStep = 5;
     placementCompleted = true;
     incidentReported = true;
@@ -1027,6 +1063,7 @@ export function applyTlachitoFreeTextState(
         side: "in",
         time,
         text: reply.text,
+        conversation,
         cardTitle: reply.cardTitle,
         cardLines: reply.cardLines,
         menuKind: reply.showFaqMenu ? "faq" : undefined,
@@ -1081,7 +1118,7 @@ export function approvePlumberVisitState(
         text: `Visita del plomero agendada para mañana a las 11:00 a. m. La ficha de ${state.propertyName} quedó en «Visita aprobada» y te aviso cuando quede resuelta.`,
         cardTitle: `Resumen · ${state.propertyName}`,
         cardLines: [
-          `Comisión adelantada: ${rTxt} ($0 costo)`,
+          ...(state.operationFocus === "administracion" ? [] : [`Renta de referencia: ${rTxt}/mes`]),
           "Renta Mes 1: conciliada · Saldo $0",
           "Fuga Mes 2: visita aprobada",
         ],
@@ -1104,13 +1141,14 @@ export function updateScenarioState(
     monthlyRent: number;
     ownDealsPerYear: number;
     referredDealsPerYear: number;
+    proPaymentMonths: PaymentMonths;
     carteraCustomized: boolean;
     agencyName: string;
     propertyName: string;
   }>
 ): ImmersiveState {
   const monthlyRent =
-    patch.monthlyRent !== undefined ? clampNumber(patch.monthlyRent, 5000, 250000, state.monthlyRent) : state.monthlyRent;
+    patch.monthlyRent !== undefined && Number.isFinite(patch.monthlyRent) ? roundMoney(Math.max(5000,Math.min(250000,patch.monthlyRent))) : state.monthlyRent;
   const ownDealsPerYear =
     patch.ownDealsPerYear !== undefined
       ? clampNumber(patch.ownDealsPerYear, 0, 500, state.ownDealsPerYear)
@@ -1128,7 +1166,7 @@ export function updateScenarioState(
 
   const rTxt = formatMxn(monthlyRent);
   const syncedMessages =
-    state.playableStage === 0
+    state.playableStage === 0 && !state.messages.some(msg => msg.text?.startsWith("CASO REAL EN VIVO") || msg.text?.startsWith("TU RENTA ·"))
       ? state.messages.map((msg) => {
           if (msg.id === "msg-1") {
             return {
@@ -1146,17 +1184,25 @@ export function updateScenarioState(
         })
       : state.messages;
 
-  return {
+  const result: ImmersiveState = {
     ...state,
     monthlyRent,
     ownDealsPerYear,
     referredDealsPerYear,
+    proPaymentMonths: patch.proPaymentMonths ?? state.proPaymentMonths,
     carteraCustomized,
     agencyName,
     propertyName,
-    islandStatus: state.playableStage === 0 ? `Listo · ${propertyName}` : `Renta ${rTxt}/mes`,
+    islandStatus: state.messages.some(msg=>msg.operationSummary) ? `Tu operación · ${rTxt}/mes` : state.islandStatus,
     messages: syncedMessages,
   };
+  if (result.messages.some(msg=>msg.operationSummary)) {
+    const summary = buildUserOperationSummaryBeat(result);
+    result.messages = result.messages.map(msg => msg.operationSummary
+      ? {...msg, text: summary.text, cardTitle: summary.cardTitle, cardLines: summary.cardLines}
+      : msg);
+  }
+  return result;
 }
 
 export function applyAgencyPresetState(
@@ -1181,6 +1227,8 @@ export interface OperationProfileInput {
   monthlyRent: number;
   ownDealsPerYear?: number;
   referredDealsPerYear?: number;
+  teamSize?: number;
+  managedProperties?: number;
   monthlyRentalsOperated?: number;
   orgProfileId?: OrgOperationProfileId;
   economicSegmentId?: EconomicSegmentId;
@@ -1209,7 +1257,7 @@ function buildTailoredWelcomeText(
 
   switch (primaryPain) {
     case "liquidez":
-      return `¡Hola! Soy Tlachito 👋\nAdapté la demo a ${propertyName} (${rTxt}/mes${volumeTag}). Al cerrar y domiciliar, adelantas +${rTxt} (${halfTxt} firma + ${halfTxt} llaves) a $0 costo. Arrancamos con el Check de Daniela.`;
+      return `¡Hola! Soy Tlachito 👋\nAdapté la demo a ${propertyName} (${rTxt}/mes${volumeTag}). Al cerrar y domiciliar, adelantas +${rTxt} (${halfTxt} firma + ${halfTxt} primera renta) a $0 costo. Arrancamos con el Check de Daniela.`;
     case "cobranza":
       return `¡Hola! Soy Tlachito 👋\nAdapté la demo a tu operación (${propertyName} · ${rTxt}/mes${volumeTag}). Verás cómo domiciliamos y conciliamos cada mes hasta saldo $0 con recibo PDF automático${
         operationFocus === "administracion" ? " para toda tu cartera" : ""
@@ -1228,7 +1276,7 @@ export function applyOperationProfileState(
 ): ImmersiveState {
   const monthlyOps =
     profile.monthlyRentalsOperated !== undefined
-      ? clampNumber(profile.monthlyRentalsOperated, 1, 500, 12)
+      ? profile.monthlyRentalsOperated
       : undefined;
 
   const derivedOwnDeals =
@@ -1236,8 +1284,8 @@ export function applyOperationProfileState(
       ? profile.ownDealsPerYear
       : monthlyOps !== undefined
         ? profile.operationFocus === "administracion"
-          ? clampNumber(monthlyOps, 1, 120, 12)
-          : clampNumber(monthlyOps * 12, 1, 120, 12)
+          ? 0
+          : clampNumber(monthlyOps * 12, 0, 500, 12)
         : state.ownDealsPerYear;
 
   const derivedReferredDeals =
@@ -1278,6 +1326,7 @@ export function applyOperationProfileState(
     orgProfileId: profile.orgProfileId ?? state.orgProfileId,
     economicSegmentId: profile.economicSegmentId ?? state.economicSegmentId,
     operationFocus: profile.operationFocus ?? state.operationFocus,
+    teamSize:profile.teamSize, managedProperties:profile.managedProperties,
     monthlyRentalsOperated: monthlyOps ?? state.monthlyRentalsOperated,
     messages,
   };
@@ -1306,7 +1355,7 @@ export function buildWhatsAppBookingMessage(payload: WhatsAppBookingPayload): st
   const agency = payload.agencyName.trim() || "mi inmobiliaria";
   const emailPart = payload.email?.trim() ? `, ${payload.email.trim()}` : "";
   const prop = payload.propertyName.trim() || "1 propiedad real";
-  const plan = payload.selectedPlan?.trim() || "Tu Renta ($0)";
+  const plan = payload.selectedPlan?.trim() || "Tu Renta";
   const carteraPart = payload.carteraCustomized
     ? ` · ${sc.ownDealsPerYear} rentas propias/año · ${sc.referredDealsPerYear} referidas/año`
     : "";
@@ -1315,7 +1364,7 @@ export function buildWhatsAppBookingMessage(payload: WhatsAppBookingPayload): st
     sc.monthlyRent
   )}/mes${carteraPart} · adelanto ${formatMxn(
     sc.commissionSigning
-  )} firma + ${formatMxn(sc.commissionDelivery)} entrega).`;
+  )} firma + ${formatMxn(sc.commissionDelivery)} primera renta).`;
 }
 
 export function buildWhatsAppBookingUrl(payload: WhatsAppBookingPayload): string {
@@ -1391,6 +1440,8 @@ export interface ProblemTodayContent {
 
 export interface ProblemTodayContext {
   monthlyRent?: number;
+  teamSize?: number;
+  managedProperties?: number;
   monthlyRentalsOperated?: number;
 }
 
@@ -1398,52 +1449,52 @@ export function getProblemTodayContent(
   focus?: OperationFocus,
   context?: ProblemTodayContext
 ): ProblemTodayContent {
-  const rent = clampNumber(context?.monthlyRent ?? DEFAULT_RENT, 6000, 150000, DEFAULT_RENT);
+  const rent = roundMoney(Math.max(5000,Math.min(250000,Number.isFinite(context?.monthlyRent)?context!.monthlyRent!:DEFAULT_RENT)));
   const rentTxt = formatMxn(rent);
 
   if (focus === "colocacion") {
-    const monthlyClosings = clampNumber(context?.monthlyRentalsOperated ?? 6, 1, 60, 6);
+    const monthlyClosings = context?.monthlyRentalsOperated ?? 6;
     const monthlyCommissions = rent * monthlyClosings;
     const paperworkHours = Math.max(4, Math.round(monthlyClosings * 6));
 
     return {
-      headline: "Tu chamba de colocar es pesadísima.",
-      subtitle: `Con ${monthlyClosings} rentas al mes de ${rentTxt}, hoy se te va dinero y tiempo en trámites a mano.`,
+      headline: "El candidato ya dijo que sí. ¿Qué falta para cerrar?",
+      subtitle: `${monthlyClosings} cierres al mes · Renta promedio: ${rentTxt}`,
       cards: [
         {
           id: "coloc-time",
           metricText: "5–12 días",
-          metricUnit: "por cada cierre",
+          metricUnit: "por cierre (ejemplo)",
           meterRatio: 0.88,
-          title: "Se te enfría el cliente",
-          detail: `Un solo cierre que se te cae por aval o papeles te cuesta ${rentTxt} de comisión.`,
+          title: "Cada día cuenta para cerrar",
+          detail: `Mientras esperas documentos y firmas, otra propiedad puede ganarte al cliente.`,
         },
         {
           id: "coloc-cash",
           metricText: formatMxn(monthlyCommissions),
-          metricUnit: "/ mes esperando",
+          metricUnit: "/mes en comisiones estimadas",
           animateNumber: monthlyCommissions,
           animateCurrency: true,
           meterRatio: 0.94,
-          title: "Cobras tu comisión hasta el final",
-          detail: `Haces todo el trabajo hoy y esperas semanas, cuando podrías cobrar 50% al firmar sin costo.`,
+          title: "Ya trabajaste. Todavía no cobras.",
+          detail: `Ejemplo con una mensualidad de comisión por cierre.`,
         },
         {
           id: "coloc-hours",
           metricText: `~${paperworkHours} h`,
-          metricUnit: "/ mes en papeles",
+          metricUnit: "/mes en trámites (estimación)",
           animateNumber: paperworkHours,
           animatePrefix: "~",
           animateSuffix: " h",
           meterRatio: 0.76,
-          title: "Expedientes revisados a ojo",
-          detail: `Horas pidiendo comprobantes y escrituras por WhatsApp mientras te juegas tu prestigio.`,
+          title: "Tiempo que podrías usar para cerrar otra renta",
+          detail: `Identificaciones, comprobantes y contratos repartidos entre chats.`,
         },
       ],
       contrast: [
-        { before: "5–12 días", after: "Minutos", note: "Validación y contrato" },
-        { before: "Cobrar al final", after: "50% al firmar", note: "Adelanto a $0" },
-        { before: "Papeles a ojo", after: "Check + NOM-151", note: "Todo en WhatsApp" },
+        { before: "5–12 días", after: "Check y firma", note: "" },
+        { before: "Cobrar al final", after: "50% al firmar", note: "Sujeto a evaluación." },
+        { before: "Papeles a ojo", after: "Expediente digital", note: "" },
       ],
       empathyLine: "No es falta de empuje: es que hoy cierras persiguiendo avales y papeles a mano.",
       ctaLabel: "Así lo resolvemos en WhatsApp →",
@@ -1451,7 +1502,7 @@ export function getProblemTodayContent(
   }
 
   if (focus === "administracion") {
-    const monthlyPortfolio = clampNumber(context?.monthlyRentalsOperated ?? 25, 1, 150, 25);
+    const monthlyPortfolio = context?.managedProperties ?? context?.monthlyRentalsOperated ?? 25;
     const monthlyVolume = rent * monthlyPortfolio;
     const adminHours = Math.max(3, Math.round(monthlyPortfolio * 0.7));
     const fullDays = Math.floor(adminHours / 8);
@@ -1463,64 +1514,65 @@ export function getProblemTodayContent(
           : `${adminHours} horas cada mes`;
 
     return {
-      headline: "Administrar rentas te roba toda la semana.",
-      subtitle: `Con ${monthlyPortfolio} propiedades de ${rentTxt}, hoy cargas toda la cobranza en tu WhatsApp.`,
+      headline: "Ya pagaron la renta. ¿Por qué sigues buscando la captura?",
+      subtitle: `${monthlyPortfolio} propiedades · Renta promedio: ${rentTxt}`,
       cards: [
         {
           id: "admin-volume",
           metricText: formatMxn(monthlyVolume),
-          metricUnit: "/ mes a mano",
+          metricUnit: "/mes en rentas",
           animateNumber: monthlyVolume,
           animateCurrency: true,
           meterRatio: 0.94,
-          title: "Corretear capturas cada mes",
-          detail: "Recordar uno por uno, pedir comprobantes y adivinar de qué depa llegó cada transferencia.",
+          title: "Un pago, otro mensaje",
+          detail: "Rentas que tienes que identificar, conciliar y confirmar cada mes.",
         },
         {
           id: "admin-hours",
           metricText: `~${adminHours} h`,
-          metricUnit: "/ mes cuadrando",
+          metricUnit: "/mes conciliando (estimación)",
           animateNumber: adminHours,
           animatePrefix: "~",
           animateSuffix: " h",
           meterRatio: 0.84,
-          title: "Recibos, banco y Excel a mano",
-          detail: `${daysCopy} solo conciliando pagos, mandando recibos y dando la cara por atrasos.`,
+          title: "Horas que no puedes dedicar a crecer",
+          detail: `Banco, Excel y recibos: el mismo trabajo todos los meses.`,
         },
         {
           id: "admin-leaks",
           metricText: "2–4 h",
-          metricUnit: "por cada fuga",
+          metricUnit: "por incidencia (ejemplo)",
           meterRatio: 0.72,
-          title: "Sábados apagando fuegos",
-          detail: "Buscar el contrato para ver a quién le toca pagar y triangular entre dueño, inquilino y técnico.",
+          title: "Tu celular no descansa",
+          detail: "Una fuga y tres personas esperando tu respuesta.",
         },
       ],
       contrast: [
-        { before: "Pedir capturas", after: "Saldo $0 solo", note: "Cuenta SPEI en Stripe" },
-        { before: "Recibos a mano", after: "Automáticos", note: "Al acreditarse el pago" },
-        { before: "Triangular fugas", after: "1 toque en Whats", note: "Con cláusula del contrato" },
+        { before: "Pedir capturas", after: "Conciliación automática", note: "" },
+        { before: "Recibos a mano", after: "Recibos automáticos", note: "" },
+        { before: "Triangular fugas", after: "Atención coordinada", note: "" },
       ],
       empathyLine: "No es falta de orden: es que hoy toda la cartera cae directo en tu celular personal.",
       ctaLabel: "Así lo resolvemos en WhatsApp →",
     };
   }
 
-  const monthlyOps = clampNumber(context?.monthlyRentalsOperated ?? 10, 1, 150, 10);
-  const monthlyVolume = rent * monthlyOps;
-  const adminHours = Math.max(4, Math.round(monthlyOps * 0.7));
+  const monthlyOps = context?.monthlyRentalsOperated ?? 10;
+  const portfolio=context?.managedProperties??monthlyOps;
+  const monthlyVolume = rent * portfolio;
+  const adminHours = Math.max(4, Math.round(portfolio * 0.7));
 
   return {
-    headline: "Haces el trabajo de todo un despacho tú solo.",
-    subtitle: `Con ${monthlyOps} rentas al mes de ${rentTxt}, cierras, cobras y apagas fuegos sin parar.`,
+    headline: "Tu negocio crece. Tus pendientes también.",
+    subtitle: `Cierres al mes: ${monthlyOps} · Propiedades administradas: ${portfolio} · Renta promedio: ${rentTxt}.`,
     cards: [
       {
         id: "ambas-close",
         metricText: "5–12 días",
-        metricUnit: "por cada cierre",
+        metricUnit: "por cierre (ejemplo)",
         meterRatio: 0.86,
-        title: "Cierres que se caen en el trámite",
-        detail: `Un solo cliente que se enfría por el aval te cuesta ${rentTxt} menos y semanas de comisión parada.`,
+        title: "Tu siguiente comisión está esperando",
+        detail: `Mientras esperas documentos y firmas, otra propiedad puede ganarte al cliente.`,
       },
       {
         id: "ambas-volume",
@@ -1529,22 +1581,22 @@ export function getProblemTodayContent(
         animateNumber: monthlyVolume,
         animateCurrency: true,
         meterRatio: 0.94,
-        title: "Cobranza manual que te come el mes",
-        detail: `Pedir capturas, revisar el banco y mandar recibos propiedad por propiedad cada mes.`,
+        title: "Cada renta te deja más trabajo",
+        detail: `Capturas, conciliación y recibos, una propiedad a la vez.`,
       },
       {
         id: "ambas-weekend",
         metricText: "24/7",
         metricUnit: "en tu WhatsApp",
         meterRatio: 0.78,
-        title: "Fines de semana sin descanso",
-        detail: "Fugas, dudas del contrato y reclamos cayendo al mismo chat donde cierras nuevas ventas.",
+        title: "Tu celular no descansa",
+        detail: "Mientras atiendes una fuga, alguien espera cerrar una renta.",
       },
     ],
     contrast: [
-      { before: "5–12 días", after: "Minutos", note: "Del sí a las llaves" },
-      { before: "Cobrar al final", after: "50% al firmar", note: "Adelanto a $0" },
-      { before: "Capturas a mano", after: "Piloto automático", note: "Cobro y fugas en Whats" },
+      { before: "5–12 días", after: "Check y firma", note: "" },
+      { before: "Cobrar al final", after: "50% al firmar", note: "Sujeto a evaluación." },
+      { before: "Capturas a mano", after: "Conciliación automática", note: "" },
     ],
     empathyLine: "No es falta de ganas: es que hoy cierras y administras sin respaldo ni piloto automático.",
     ctaLabel: "Así lo resolvemos en WhatsApp →",
@@ -1578,8 +1630,8 @@ export function getOperationChapters(focus?: OperationFocus): readonly Operation
     videoId: "colocacion",
     code: "02",
     label: "Colocación",
-    kicker: "Ámsterdam 73 ($24,500/mes) · Check, contrato y entrega de llaves por WhatsApp.",
-    headline: "De «sí quiero el depa» a entregar llaves.",
+    kicker: "Check, contrato y entrega de llaves por WhatsApp.",
+    headline: "Del sí a las llaves, sin perseguir documentos.",
     painToday: "Días pidiendo aval y firmas que enfrían el cierre.",
     solutionTlach: "Check, contrato y entrega de llaves por WhatsApp.",
     isFocus: isColoc || focus === "ambas",
@@ -1591,7 +1643,7 @@ export function getOperationChapters(focus?: OperationFocus): readonly Operation
     code: "03",
     label: "Cobrar",
     kicker: "Llega el Mes 1 · Cuenta SPEI si quieren productos, o como ya cobran hoy.",
-    headline: "Cómo se cobra la renta cada mes.",
+    headline: "Cobra sin perseguir comprobantes.",
     painToday: "Pedir capturas por WhatsApp y revisar transferencias una por una.",
     solutionTlach: "Cuenta SPEI (Stripe) si quieren productos, o pago libre como ya cobran.",
     isFocus: isAdmin || focus === "ambas",
@@ -1603,7 +1655,7 @@ export function getOperationChapters(focus?: OperationFocus): readonly Operation
     code: "04",
     label: "Atender",
     kicker: "Mes 2 · Sábado 10:40 a. m. · Tlachito revisa el contrato y agenda con tu visto bueno.",
-    headline: "Fuga en sábado, resuelta en un toque.",
+    headline: "Una fuga en sábado. No tienes que resolverla tú solo.",
     painToday: "Buscar el contrato y triangular chats en fin de semana.",
     solutionTlach: "Tlachito revisa el contrato y agenda al plomero con tu OK.",
     isFocus: isAdmin || focus === "ambas",
@@ -1615,10 +1667,27 @@ export function getOperationChapters(focus?: OperationFocus): readonly Operation
     code: "05",
     label: "Financiamientos",
     kicker: "Opcional · Depósito en 3 pagos, Renta Dividida y Anticipo al propietario.",
-    headline: "Que no se caiga un cierre por efectivo.",
+    headline: "Que el depósito no detenga tu próximo cierre.",
     painToday: "Se caen cierres por el depósito o falta de flujo.",
     solutionTlach: "Depósito en 3 pagos, Renta Dividida y Anticipo al dueño.",
     isFocus: isColoc,
+  };
+
+  const planesAct: OperationChapter = {
+    slide: 2, videoId: "planes", code: "05", label: "Tu Renta vs Pro",
+    kicker: "Misma renta, distintos niveles de automatización.",
+    headline: "Tu Renta organiza. Pro automatiza.",
+    painToday: "Tener toda la información en un lugar no elimina el trabajo repetitivo.",
+    solutionTlach: "Tu Renta centraliza el expediente. Tu Renta Pro añade automatización.",
+    isFocus: true,
+  };
+
+  const polizaAct: OperationChapter = {
+    slide: 7, videoId: "planes", code: "06", label: "Mercado",
+    kicker: "Compara alcances y precios para la misma renta.",
+    headline: "¿Qué pagas y qué resuelve cada opción?",
+    painToday: "El respaldo legal no sustituye la operación diaria.",
+    solutionTlach: "Expediente, cobros y seguimiento de la renta.",
   };
 
   const operacionAct: OperationChapter = {
@@ -1626,23 +1695,30 @@ export function getOperationChapters(focus?: OperationFocus): readonly Operation
     videoId: "alianza",
     code: "06",
     label: "Tu operación",
-    kicker: "Aterrizado a tu inmobiliaria · $0 costo fijo y sin perder tu cartera.",
-    headline: "Tus números en tlach.ai.",
+    kicker: "Precios y beneficios para tu operación.",
+    headline: "Cada renta puede abrir la puerta a la siguiente.",
     painToday: "Esperas semanas por comisiones y pagas software fijo.",
-    solutionTlach: "$0 fijo · Adelanto 50/50 sin costo y 10% en Pro.",
+    solutionTlach: "Precios por renta, cashback en saldo y comisión por referidos.",
     isFocus: true,
   };
 
   const ordered = isColoc
-    ? [hoyAct, colocacionAct, financiamientosAct, operacionAct]
+    ? [hoyAct, colocacionAct, planesAct, polizaAct, financiamientosAct, operacionAct]
     : isAdmin
-      ? [hoyAct, cobrarAct, atenderAct, colocacionAct, financiamientosAct, operacionAct]
-      : [hoyAct, colocacionAct, cobrarAct, atenderAct, financiamientosAct, operacionAct];
+      ? [hoyAct, cobrarAct, atenderAct, planesAct, polizaAct, operacionAct]
+      : [hoyAct, colocacionAct, cobrarAct, atenderAct, planesAct, polizaAct, financiamientosAct, operacionAct];
 
   return ordered.map((chapter, idx) => ({
     ...chapter,
     code: `0${idx + 1}`,
   }));
+}
+
+/** The same profile determines both chapter navigation and the video library. */
+export function getProfileVideos(focus?: OperationFocus): readonly VideoId[] {
+  if(focus==="colocacion") return ["colocacion","planes","financiamientos"];
+  if(focus==="administracion") return ["cobrar","atender","planes"];
+  return ["colocacion","cobrar","atender","planes","financiamientos"];
 }
 
 export function getInitialChapterSlide(_focus?: OperationFocus): PitchSlideIndex {
@@ -1664,11 +1740,13 @@ export function buildVideoSyncedBeats(state: ImmersiveState, videoId: VideoId): 
     monthlyRent: CASE_STUDY_RENT,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
   const userSc = calculateRentalScenario({
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
 
   const caseRent = formatMxn(CASE_STUDY_RENT); // $24,500
@@ -1896,7 +1974,7 @@ export function buildVideoSyncedBeats(state: ImmersiveState, videoId: VideoId): 
         markerLabel: "Kickback 10%",
         delayMs: 0,
         side: "in",
-        text: `Con Tu Renta Pro ($4,899/año contado) recibes 10% de kickback sin IVA (~$422) por cada renta propia y 10% por cada renta referida.`,
+        text: `Tu Renta Pro: ${priceText(userSc.monthlyRent,userSc.proPaymentMonths)}. 10% de cashback en saldo por Pro propia y 10% de comisión por referido externo tras dos mensualidades de renta pagadas.`,
         islandStatus: "10% propias + 10% referidas",
       },
       {
@@ -1905,11 +1983,11 @@ export function buildVideoSyncedBeats(state: ImmersiveState, videoId: VideoId): 
         markerLabel: "Adelanto 50/50",
         delayMs: 0,
         side: "in",
-        text: `En tu segmento (${userRent}/mes), con Adelanto 50/50 recibes ${userHalf} a la firma + ${userHalf} a la entrega de llaves a $0 costo al domiciliar la renta.`,
+        text: `En tu segmento (${userRent}/mes), con Adelanto 50/50 recibes ${userHalf} a la firma + ${userHalf} con la primera renta a $0 costo al domiciliar la renta.`,
         cardTitle: `Tu adelanto por cierre · ${userRent}`,
         cardLines: [
           `01 · Firma (50%): ${userHalf}`,
-          `02 · Entrega de llaves (50%): ${userHalf}`,
+          `02 · Primera renta (50%): ${userHalf}`,
           "$0 costo al domiciliar · Cartera 100% tuya",
         ],
         islandStatus: `Tu adelanto · ${userRent}`,
@@ -1925,10 +2003,71 @@ export function buildVideoSyncedBeats(state: ImmersiveState, videoId: VideoId): 
       markerLabel: "Tu Renta vs Pro",
       delayMs: 0,
       side: "in",
-      text: `Tu Renta ($0/año) te da expediente y orden sin costo fijo. Tu Renta Pro ($4,899/año contado) suma automatización completa y 10% de kickback.`,
+      text: `Tu Renta te da expediente y orden; Check individual $1,499.99 + IVA acreditable a Pro. Tu Renta Pro: ${fullPriceText(userSc.monthlyRent)}. Suma automatización y Tlachito ilimitado.`,
       islandStatus: "Tu Renta $0 vs Pro",
     },
   ];
+}
+
+export function personalizedProperty(state: Pick<ImmersiveState,"propertyName">): string {
+ const property=state.propertyName.trim();
+ return !property || /amsterdam|ámsterdam/i.test(property) || ECONOMIC_SEGMENTS.some(seg=>seg.sampleProperty===property) ? "Tu propiedad" : property;
+}
+export function buildPlanPreviewMessages(state: ImmersiveState,mode:PlanPreviewMode): ChatMessage[] {
+ const rent=formatMxn(state.monthlyRent);
+ const title=mode==="basic"?"TU RENTA":"TU RENTA PRO";
+ const msg=(i:number,side:ChatMessage["side"],text:string,extra:Partial<ChatMessage>={}):ChatMessage=>({id:`plan-${mode}-${i}`,side,text,time:"09:41",conversation:"plans",...extra});
+ if(state.operationFocus==="colocacion") return mode==="basic"?[
+  msg(0,"divider",`${title} · RENTA ${rent}/MES`),
+  msg(1,"out","¿Dónde puedo consultar el avance del cierre?"),
+  msg(2,"in",`En el expediente de la renta de ${rent}: Check, contrato y firma. Tú das seguimiento a cada paso.`),
+  msg(3,"out","Perfecto, todo queda en el mismo expediente.")
+ ]:[
+  msg(0,"divider",`${title} · RENTA ${rent}/MES`),
+  msg(1,"in","Con Pro tienes Tlachito ilimitado para consultar el expediente y avisos automáticos durante el cierre."),
+  msg(2,"in","Si el depósito es una barrera, puede solicitarse evaluación de financiamiento; no es aprobación automática.")
+ ];
+ return mode==="basic"?[
+  msg(0,"divider",`${title} · RENTA ${rent}/MES`),
+  msg(1,"out","Tlachito, ¿dónde veo el expediente y el estado de esta renta?"),
+  msg(2,"in",`Aquí tienes la ficha de tu renta de ${rent}: Check, contrato, firma y registros de pago en un lugar.`,{cardTitle:"Expediente de la renta",cardLines:["Contrato y documentos","Historial de pagos","Tlachito: asistencia limitada"]}),
+  msg(3,"out","Perfecto. Yo doy seguimiento al próximo pago y registro cuando se confirme.")
+ ]:[
+  msg(0,"divider",`${title} · RENTA ${rent}/MES`),
+  msg(1,"in",`Programé el recordatorio del próximo pago por ${rent} para el inquilino.`),
+  msg(2,"in",`Así, al acreditarse los ${rent} vía SPEI, se conciliará el pago y las partes recibirán su aviso y recibo automático.`,{cardTitle:"Seguimiento automático",cardLines:["Recordatorio programado","Conciliación al acreditarse el pago","Notificación y recibo automático"]}),
+  msg(3,"out","Ya no tengo que pedir capturas ni cuadrar el pago a mano."),
+  msg(4,"in","Y tienes Tlachito ilimitado para consultar y coordinar tu operación. Si necesitan financiamiento, pueden solicitar evaluación independiente.")
+ ];
+}
+
+export function buildPersonalizedJourneyBeats(state: ImmersiveState, videoId: VideoId): VideoSyncBeat[] {
+ const prop=personalizedProperty(state);
+ const reference=prop==="Tu propiedad"?"esta propiedad":prop;
+ const sc=calculateRentalScenario(state);
+ const rent=formatMxn(sc.monthlyRent);
+ const id=(label:string, n:number)=>`live-${videoId}-${n}`;
+ const make=(n:number, label:string, side:SceneBeat["side"], text:string, extra:Partial<SceneBeat>={}):VideoSyncBeat=>({id:id(label,n),atSec:n*4, markerLabel:label,delayMs:0,side,text,...extra});
+ if(videoId==="colocacion") return [
+   make(0,"Candidato","out",`Tlachito, Sofía quiere rentar ${reference} por ${rent} al mes. ¿Le mandas la liga?`),
+   make(1,"Documentos","in", "Le envié el enlace para cargar identificación, comprobantes y referencias desde su celular. Todo queda en el expediente.",{islandStatus:"Documentos en la propia ficha"}),
+   make(2,"Check","in",`El Check reúne la evidencia para esta renta de ${rent}. El propietario toma la decisión; no aprobamos automáticamente.`,{attachment:{kind:"check_pdf",title:"Check_Candidata.pdf",subtitle:`Renta de referencia · ${rent}/mes`,meta:"Identidad · Ingresos · Referencias"},stagePatch:{checkUnlocked:true,placementStep:2}}),
+   make(3,"Contrato y firma","in",`Con el visto bueno del propietario, el contrato de ${rent}/mes se envía a ambas partes para firma electrónica y conservación NOM-151.`,{islandStatus:"Contrato y firma"}),
+   make(4,"Entrega","in",`La entrega de llaves queda programada. El contrato y los documentos de ${reference} quedan disponibles para administrarla.`,{islandStatus:"Renta lista para operar",stagePatch:{placementCompleted:true,placementStep:5}})
+ ];
+ if(videoId==="atender") return [
+   make(0,"Reporte","in",`El inquilino de ${reference} reportó una fuga bajo el fregadero. La renta de esta propiedad es de ${rent}/mes.`,{attachment:{kind:"leak_photo",title:"Foto · Fuga bajo el fregadero",subtitle:"Vista del reporte de incidencia",meta:"Revisar responsable según contrato"},stagePatch:{incidentReported:true,leakUnlocked:true}}),
+   make(1,"Contrato","in","Revisé el contrato del ejemplo: esta reparación de plomería corresponde al propietario. Te muestro la cláusula y la propuesta de visita.",{islandStatus:"Validando responsable"}),
+   make(2,"Autorización","in","¿Autorizas la visita del técnico? Tú conservas el control y yo coordino con las partes.",{primaryAction:{label:"Aprobar visita del plomero",kind:"approve_visit"},islandStatus:"Esperando autorización",stagePatch:{incidentReported:true,leakUnlocked:true}}),
+ ];
+ if(videoId==="financiamientos") return [
+   make(0,"Renta de referencia","out",`¿Qué opciones tendríamos para una renta de ${rent}/mes?`),
+   make(1,"Depósito","in",`Si el depósito equivale a una mensualidad, serían 3 pagos de aproximadamente ${formatMxn(sc.depositInstallment,true)} de principal. Sujeto a evaluación y aprobación.`,{islandStatus:"Depósito · opción de 3 pagos"}),
+   make(2,"Renta dividida","in",`Renta Dividida: dos pagos de ${formatMxn(sc.splitRentInstallment,true)} de principal. Se evalúa tras dos mensualidades pagadas; otros casos requieren revisión.`,{islandStatus:"Renta Dividida"}),
+   make(3,"Anticipo","in",`Ejemplo de Anticipo de Rentas al propietario: ${formatMxn(sc.ownerAdvanceSample,true)} después de un pago verificado. Disponibilidad, topes y comisiones sujetos a evaluación; no es aprobación automática.`,{islandStatus:"Financiamiento opcional"})
+ ];
+ if(videoId==="planes" || videoId==="alianza") return buildVideoSyncedBeats(state,videoId).map((b,i)=>({...b,id:`live-${videoId}-${i}`,atSec:i*4}));
+ return [];
 }
 
 /**
@@ -1940,38 +2079,40 @@ export function buildUserOperationSummaryBeat(state: ImmersiveState): SceneBeat 
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
-  const org = state.orgProfileId
-    ? ORG_OPERATION_PROFILES.find((o) => o.id === state.orgProfileId)?.label
-    : state.agencyName;
+  const org = state.agencyName !== "Tu organización" && state.agencyName !== "Tu inmobiliaria" ? state.agencyName : state.orgProfileId ? ORG_OPERATION_PROFILES.find((o) => o.id === state.orgProfileId)?.label : "Tu organización";
   const seg = state.economicSegmentId
     ? ECONOMIC_SEGMENTS.find((s) => s.id === state.economicSegmentId)?.label
     : null;
-  const monthlyOps = state.monthlyRentalsOperated ?? 12;
+  const monthlyOps = state.managedProperties ?? state.monthlyRentalsOperated ?? 12;
   const monthlyVol = sc.monthlyRent * monthlyOps;
   const rTxt = formatMxn(sc.monthlyRent);
   const halfTxt = formatMxn(sc.commissionSigning);
 
   const lines: string[] = [
+    ...(state.operationFocus==="ambas" && state.managedProperties ? [`Cierres al mes: ${state.monthlyRentalsOperated} · Cartera: ${state.managedProperties} propiedades`] : []),
     `Renta promedio: ${rTxt}/mes${seg ? ` (${seg})` : ""}`,
   ];
 
   if (state.operationFocus === "administracion") {
     lines.push(`Cartera mensual conciliada (${monthlyOps} rentas): ${formatMxn(monthlyVol)}/mes`);
-    lines.push(`Kickback estimado en Pro: ~${formatMxn(Math.round(sc.annualTotalKickback))}/año`);
+    lines.push(`Beneficios Pro estimados si se cobran: ${sc.proQuote ? formatMxn(sc.annualOwnKickback) + " en saldo + " + formatMxn(sc.annualReferredKickback) + " en referidos" : "precio por confirmar"}`);
   } else {
-    lines.push(`Adelanto 50/50 por cierre: ${halfTxt} firma + ${halfTxt} llaves ($0 costo)`);
-    lines.push(`Kickback estimado en Pro: ~${formatMxn(Math.round(sc.annualTotalKickback))}/año`);
+    lines.push(`Adelanto 50/50 por cierre: ${halfTxt} firma + ${halfTxt} primera renta ($0 costo)`);
+    lines.push(`Beneficios Pro estimados si se cobran: ${sc.proQuote ? formatMxn(sc.annualOwnKickback) + " en saldo + " + formatMxn(sc.annualReferredKickback) + " en referidos" : "precio por confirmar"}`);
   }
 
   return {
     delayMs: 0,
     side: "in",
-    text: `Eso fue el caso real de Ámsterdam 73. Ahora así se ve tlach.ai aterrizado a tu operación (${org ?? "Tu organización"}):`,
+    conversation: "operation",
+    operationSummary: true,
+    text: `Esto es lo que tlach.ai puede hacer por tu operación. Ajustamos los números a ${state.agencyName === "Tu organización" || state.agencyName === "Tu inmobiliaria" ? "tu cartera" : state.agencyName}:`,
     cardTitle: `Proyección · ${org ?? state.agencyName}`,
     cardLines: lines,
     primaryAction: {
-      label: "Activar mi 1ª renta hoy ($0) →",
+      label: "Activar mi primera renta",
       kind: "open_booking",
     },
     islandStatus: `Tu operación · ${rTxt}/mes`,
@@ -1984,20 +2125,23 @@ export type CobrarInteractiveKey = "spei-step-0" | "spei-step-1" | "spei-step-2"
  * Generates plain-Spanish WhatsApp beats for the interactive Act 02 Cobrar stage
  * (CLABE SPEI backed by Stripe vs. Pago libre when no financial products are needed).
  */
-export function buildCobrarInteractiveBeats(eventKey: CobrarInteractiveKey): SceneBeat[] {
-  const caseRent = formatMxn(CASE_STUDY_RENT);
+export function buildCobrarInteractiveBeats(eventKey: CobrarInteractiveKey, state?: ImmersiveState): SceneBeat[] {
+  const caseRent = formatMxn(state?.monthlyRent ?? CASE_STUDY_RENT);
+  const property = state ? personalizedProperty(state) : CASE_STUDY_PROPERTY;
+  const propertyRef=property==="Tu propiedad"?"esta propiedad":property;
+  const tenant=state ? (state.operationFocus === "administracion" ? "El inquilino" : "Sofía") : "Daniela";
 
   if (eventKey === "spei-step-0") {
     return [
       {
         delayMs: 0,
         side: "divider",
-        text: "MES 1 · ÁMSTERDAM 73 · DÍA DE COBRO",
+        text: `MES 1 · ${property.toUpperCase()} · DÍA DE COBRO`,
       },
       {
         delayMs: 0,
         side: "in",
-        text: `¡Hola Daniela! Te recuerdo tu renta de ${CASE_STUDY_PROPERTY} (${caseRent} MXN). Transfiere por SPEI desde tu banco de siempre a la CLABE única de tu depa (0021 8090 1400 7324 51) — no hace falta mandar captura.`,
+        text: state ? `¡Hola! Te recuerdo el pago de renta de ${caseRent} MXN. Transfiere por SPEI desde tu banco a la CLABE asignada en tu expediente; no hace falta mandar captura.` : `¡Hola Daniela! Te recuerdo tu renta de ${propertyRef} (${caseRent} MXN). Transfiere por SPEI desde tu banco de siempre a la CLABE única de tu depa (0021 8090 1400 7324 51) — no hace falta mandar captura.`,
         islandStatus: "CLABE SPEI enviada",
       },
     ];
@@ -2008,7 +2152,7 @@ export function buildCobrarInteractiveBeats(eventKey: CobrarInteractiveKey): Sce
       {
         delayMs: 0,
         side: "out",
-        text: `Daniela hizo su SPEI de ${caseRent} MXN desde su app bancaria a la CLABE de ${CASE_STUDY_PROPERTY}.`,
+        text: `${tenant} hizo su SPEI de ${caseRent} MXN desde su banco a la CLABE de ${propertyRef}.`,
         islandStatus: "Detectando SPEI…",
       },
     ];
@@ -2019,10 +2163,10 @@ export function buildCobrarInteractiveBeats(eventKey: CobrarInteractiveKey): Sce
       {
         delayMs: 0,
         side: "in",
-        text: `¡Listo! Se acreditó el SPEI de ${caseRent} MXN en la CLABE de ${CASE_STUDY_PROPERTY}. Saldo en $0, recibo entregado por WhatsApp y productos activos (Adelanto 50/50 y financiamientos):`,
+        text: `¡Listo! Se acreditó el SPEI de ${caseRent} MXN en la CLABE de ${propertyRef}. Saldo en $0, recibo entregado por WhatsApp y acceso a evaluación de financiamientos por separado:`,
         attachment: {
           kind: "receipt_pdf",
-          title: "Recibo_Renta_Mes1_Amsterdam_73.pdf",
+          title: state ? "Recibo_Renta_Mes1.pdf" : "Recibo_Renta_Mes1_Amsterdam_73.pdf",
           subtitle: `SPEI acreditado · ${caseRent} MXN`,
           meta: "Saldo del mes: $0 · CLABE Stripe SPEI",
         },
@@ -2046,7 +2190,7 @@ export function buildCobrarInteractiveBeats(eventKey: CobrarInteractiveKey): Sce
       text: `¿Tu propietario no quiere adelantos ni financiamientos en esta renta? Sin problema: el inquilino puede pagar directo como ya lo hacen hoy (transferencia al dueño, efectivo o como acuerden), y siguen usando WhatsApp para expediente e incidencias.`,
       cardTitle: "Pago libre vs. CLABE SPEI",
       cardLines: [
-        "Con CLABE SPEI: Adelanto 50/50 a $0, financiamientos y detección automática",
+        "Con CLABE SPEI: evaluación de financiamientos y detección automática",
         "Sin productos: pagan como sea, sin ataduras",
       ],
       islandStatus: "Pago libre disponible",

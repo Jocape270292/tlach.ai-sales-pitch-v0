@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, Printer, X } from "lucide-react";
+import { ProPricing } from "./ProPricing";
 import { calculateRentalScenario, formatMxn } from "../deckEconomics";
 import {
   buildExecutiveSummaryFilename,
@@ -50,6 +51,7 @@ export function ExecutiveSummaryModal({
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
 
   const handleCopyText = async () => {
@@ -89,12 +91,12 @@ export function ExecutiveSummaryModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="print-modal-root fixed inset-0 z-50 bg-[#0F172A]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="print-modal-root fixed inset-0 z-50 bg-[#111111]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
     >
-      <div className="print-sheet-shell bg-white border border-[#E4E7EC] rounded-2xl max-w-[820px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col">
+      <div className="print-sheet-shell bg-white border border-[#EBE6DF] rounded-2xl max-w-[820px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col">
         {/* Top Action Bar (Hidden in Print) */}
-        <div className="no-print px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E4E7EC] flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="text-[13px] font-bold text-[#0F172A]">
+        <div className="no-print px-5 py-3.5 bg-[#F8FAFC] border-b border-[#EBE6DF] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="text-[13px] font-bold text-[#111111]">
             Resumen para compartir · {state.agencyName}
           </div>
 
@@ -138,7 +140,7 @@ export function ExecutiveSummaryModal({
               type="button"
               onClick={onClose}
               aria-label="Cerrar resumen comercial"
-              className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] hover:text-[#0F172A] flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white text-[#555555] hover:text-[#111111] flex items-center justify-center shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -147,56 +149,53 @@ export function ExecutiveSummaryModal({
 
         {/* Printable Executive One-Pager */}
         <article className="print-sheet-body p-6 sm:p-8 overflow-y-auto space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E4E7EC]">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#EBE6DF]">
             <div>
-              <div className="text-[20px] font-extrabold tracking-tight text-[#0F172A]">tlach.ai</div>
-              <div className="text-[12px] font-semibold text-[#008069]">
+              <div className="text-[20px] font-extrabold tracking-tight text-[#111111]">tlach.ai</div>
+              <div className="text-[12px] font-semibold text-[#1F3A5F]">
                 Tus rentas en WhatsApp, de principio a fin
               </div>
             </div>
-            <div className="text-left sm:text-right text-[12px] text-[#64748B]">
-              <div className="font-semibold text-[#0F172A]">Resumen personalizado</div>
+            <div className="text-left sm:text-right text-[12px] text-[#555555]">
+              <div className="font-semibold text-[#111111]">Resumen personalizado</div>
               <div>{summaryInput.generatedDate}</div>
             </div>
           </div>
 
           <div>
-            <h2 id="exec-summary-title" className="text-[24px] font-extrabold tracking-tight text-[#0F172A] m-0">
+            <h2 id="exec-summary-title" className="text-[24px] font-extrabold tracking-tight text-[#111111] m-0">
               Propuesta comercial para {state.agencyName}
             </h2>
-            <p className="text-[13.5px] text-[#475569] mt-1 m-0">
-              Propiedad de referencia: <strong className="text-[#0F172A]">{state.propertyName}</strong> · Renta:{" "}
-              <strong className="tabular-nums text-[#0F172A]">{formatMxn(sc.monthlyRent)}/mes</strong> ·
+            <p className="text-[13.5px] text-[#555555] mt-1 m-0">
+              Propiedad de referencia: <strong className="text-[#111111]">{state.propertyName}</strong> · Renta:{" "}
+              <strong className="tabular-nums text-[#111111]">{formatMxn(sc.monthlyRent)}/mes</strong> ·
               Propietario y cartera 100% tuyos.
             </p>
           </div>
 
           {/* 2 Primary Financial Impact Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="rounded-xl p-4 bg-gradient-to-br from-[#1F3A5F] to-[#0F223B] text-white">
+            {state.operationFocus!=="administracion"&&<div className="rounded-xl p-4 bg-gradient-to-br from-[#1F3A5F] to-[#0F223B] text-white">
               <div className="text-[11.5px] font-semibold text-white/80">
-                Adelanto de comisión 50/50 · Por cierre
+                Comisión pactada de ejemplo · Por cierre
               </div>
               <div className="text-[30px] font-extrabold tracking-tight tabular-nums leading-tight mt-1">
-                +{formatMxn(sc.commissionTotal)}
+                {formatMxn(sc.commissionTotal)}
               </div>
               <div className="text-[12px] text-white/85 mt-1 tabular-nums">
-                {formatMxn(sc.commissionSigning)} firma + {formatMxn(sc.commissionDelivery)} llaves · $0 costo con
+                {formatMxn(sc.commissionSigning)} firma + {formatMxn(sc.commissionDelivery)} primera renta · sujeto a evaluación con
                 CLABE SPEI
               </div>
-            </div>
+            </div>}
 
-            <div className="rounded-xl p-4 bg-gradient-to-br from-[#008069] to-[#035446] text-white">
+            <div className="rounded-xl p-4 bg-gradient-to-br from-[#1F3A5F] to-[#035446] text-white">
               <div className="text-[11.5px] font-semibold text-white/80">
-                Kickback anual en Tu Renta Pro (10% + 10%)
+                Beneficios Pro estimados · anual
               </div>
-              <div className="text-[30px] font-extrabold tracking-tight tabular-nums leading-tight mt-1">
-                ~{formatMxn(Math.round(sc.annualTotalKickback))}
-              </div>
-              <div className="text-[12px] text-white/85 mt-1 tabular-nums">
-                {sc.ownDealsPerYear} propias + {sc.referredDealsPerYear} referidas/año · ~
-                {formatMxn(sc.kickbackPerOwnDeal, true)} sin IVA por cierre
-              </div>
+              <div className="mt-2 flex flex-wrap justify-between gap-3">
+                <div><div className="text-xs text-white/80">Saldo para futuras Pro</div><strong className="text-xl tabular-nums">{sc.proQuote?formatMxn(sc.annualOwnKickback,true):"Por confirmar"}</strong></div>
+                <div><div className="text-xs text-white/80">Comisión por referidos</div><strong className="text-xl tabular-nums">{sc.proQuote?formatMxn(sc.annualReferredKickback,true):"Por confirmar"}</strong></div>
+              </div><p className="text-xs text-white/80 m-0 mt-2">Referidos tras dos mensualidades pagadas de renta.</p>
             </div>
           </div>
 
@@ -206,26 +205,26 @@ export function ExecutiveSummaryModal({
               Financiamientos opcionales (con CLABE SPEI · sujetos a evaluación)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                <div className="text-[12px] font-bold text-[#0F172A]">Depósito financiado</div>
-                <div className="text-[18px] font-extrabold tracking-tight tabular-nums text-[#0F172A] mt-1">
+              {state.operationFocus!=="administracion"&&<div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <div className="text-[12px] font-bold text-[#111111]">Depósito financiado</div>
+                <div className="text-[18px] font-extrabold tracking-tight tabular-nums text-[#111111] mt-1">
                   3 × ~{formatMxn(sc.depositInstallment, true)}
                 </div>
-                <div className="text-[11.5px] text-[#64748B] mt-0.5">Para inquilino con Check aprobado</div>
-              </div>
+                <div className="text-[11.5px] text-[#555555] mt-0.5">Para inquilino con Check aprobado</div>
+              </div>}
               <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                <div className="text-[12px] font-bold text-[#0F172A]">Renta Dividida</div>
-                <div className="text-[18px] font-extrabold tracking-tight tabular-nums text-[#0F172A] mt-1">
+                <div className="text-[12px] font-bold text-[#111111]">Renta Dividida</div>
+                <div className="text-[18px] font-extrabold tracking-tight tabular-nums text-[#111111] mt-1">
                   2 × {formatMxn(sc.splitRentInstallment)}
                 </div>
-                <div className="text-[11.5px] text-[#64748B] mt-0.5">2 pagos al mes para el inquilino</div>
+                <div className="text-[11.5px] text-[#555555] mt-0.5">2 pagos al mes para el inquilino</div>
               </div>
               <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                <div className="text-[12px] font-bold text-[#0F172A]">Anticipo de Rentas</div>
-                <div className="text-[18px] font-extrabold tracking-tight tabular-nums text-[#0F172A] mt-1">
+                <div className="text-[12px] font-bold text-[#111111]">Anticipo de Rentas</div>
+                <div className="text-[18px] font-extrabold tracking-tight tabular-nums text-[#111111] mt-1">
                   {formatMxn(sc.ownerAdvanceSample)}+
                 </div>
-                <div className="text-[11.5px] text-[#64748B] mt-0.5">Adelanto opcional para el propietario</div>
+                <div className="text-[11.5px] text-[#555555] mt-0.5">Adelanto opcional para el propietario</div>
               </div>
             </div>
           </div>
@@ -235,31 +234,12 @@ export function ExecutiveSummaryModal({
             <h3 className="text-[12px] font-bold text-[#1F3A5F] mb-2.5 m-0">
               Planes comerciales
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl border border-[#E2E8F0]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[14px] font-bold text-[#0F172A]">Tu Renta</span>
-                  <span className="font-bold tabular-nums text-[13.5px] text-[#0F172A]">$0 anual</span>
-                </div>
-                <p className="text-[12px] text-[#475569] m-0 mt-1">
-                  Expediente digital y operación en WhatsApp sin costo fijo. Check individual opcional: $1,499.99.
-                </p>
-              </div>
-              <div className="p-3.5 rounded-xl border border-[#1F3A5F]/25 bg-[#F8FAFC]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[14px] font-bold text-[#1F3A5F]">Tu Renta Pro</span>
-                  <span className="font-bold tabular-nums text-[13px] text-[#1F3A5F]">$4,899 contado</span>
-                </div>
-                <p className="text-[12px] text-[#475569] m-0 mt-1">
-                  Hasta 4 Checks del mismo cierre, doble firma, Tlachito ilimitado, seguimiento automático y 10%
-                  kickback ($5,999.99 plazos).
-                </p>
-              </div>
-            </div>
+            <ProPricing rent={sc.monthlyRent} selected={sc.proPaymentMonths}/>
+            <p className="text-xs text-[#555555]">Tu Renta: expediente y operación. Pro añade Tlachito ilimitado, notificaciones automáticas, conciliación y acceso a financiamientos sujetos a evaluación.</p>
           </div>
 
           {/* Footer Link & Conditions */}
-          <div className="pt-3.5 border-t border-[#E4E7EC] flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-[#64748B]">
+          <div className="pt-3.5 border-t border-[#EBE6DF] flex flex-wrap items-center justify-between gap-3 text-[11.5px] text-[#555555]">
             <span>
               CLABE SPEI (Stripe) activa productos y detección automática. Sin productos, pueden pagar como sea.
             </span>
@@ -274,7 +254,7 @@ export function ExecutiveSummaryModal({
                 onClose();
                 onOpenRegister();
               }}
-              className="px-5 py-2.5 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-bold cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-bold cursor-pointer"
             >
               Registrar a {state.agencyName === "Tu inmobiliaria" ? "tu inmobiliaria" : state.agencyName} por WhatsApp
             </button>

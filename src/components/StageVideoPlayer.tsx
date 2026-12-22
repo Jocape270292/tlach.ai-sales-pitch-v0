@@ -269,12 +269,12 @@ export function StageVideoPlayer({
           className="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/30 transition-colors cursor-pointer"
         >
           {autoplayBlocked ? (
-            <span className="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-white text-[#0F172A] text-[14px] font-bold shadow-2xl">
-              <Volume2 className="w-4 h-4 text-[#008069]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-white text-[#111111] text-[14px] font-bold shadow-2xl">
+              <Volume2 className="w-4 h-4 text-[#1F3A5F]" aria-hidden="true" />
               <span>Reproducir con voz</span>
             </span>
           ) : (
-            <span className="w-14 h-14 rounded-full bg-white/95 text-[#0F172A] shadow-xl flex items-center justify-center">
+            <span className="w-14 h-14 rounded-full bg-white/95 text-[#111111] shadow-xl flex items-center justify-center">
               <Play className="w-6 h-6 fill-current ml-0.5" aria-hidden="true" />
             </span>
           )}

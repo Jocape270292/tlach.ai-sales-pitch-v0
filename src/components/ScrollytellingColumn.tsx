@@ -54,6 +54,7 @@ export function ScrollytellingColumn({
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
 
   const commissionDisplay = state.placementCompleted ? formatMxn(sc.commissionTotal) : "$0";
@@ -90,20 +91,20 @@ export function ScrollytellingColumn({
       <section
         id="hero"
         ref={registerSectionRef("hero")}
-        className="scroll-mt-24 pt-2 pb-16 lg:pb-24 border-b border-[#E4E7EC]"
+        className="scroll-mt-24 pt-2 pb-16 lg:pb-24 border-b border-[#EBE6DF]"
       >
-        <p className="text-[12.5px] font-medium text-[#64748B] m-0">
+        <p className="text-[12.5px] font-medium text-[#555555] m-0">
           Para inmobiliarias en México · Operación de rentas en WhatsApp
         </p>
 
-        <h1 className="text-[34px] sm:text-[44px] lg:text-[48px] font-extrabold tracking-tight text-[#0F172A] leading-[1.08] mt-3 text-balance">
+        <h1 className="text-[34px] sm:text-[44px] lg:text-[48px] font-extrabold tracking-tight text-[#111111] leading-[1.08] mt-3 text-balance">
           Cierra rentas en WhatsApp y cobra tu comisión sin esperar.
         </h1>
 
-        <p className="text-[16px] sm:text-[17px] text-[#475569] leading-[1.6] mt-4 max-w-[60ch]">
+        <p className="text-[16px] sm:text-[17px] text-[#555555] leading-[1.6] mt-4 max-w-[60ch]">
           Desde el alta del candidato hasta la cobranza mensual y las incidencias. Baja por la página para ver cómo{" "}
-          <strong className="text-[#0F172A]">Tlachito</strong> opera{" "}
-          <strong className="text-[#0F172A]">{state.propertyName}</strong> en vivo en WhatsApp, sin quitarte a tu
+          <strong className="text-[#111111]">Tlachito</strong> opera{" "}
+          <strong className="text-[#111111]">{state.propertyName}</strong> en vivo en WhatsApp, sin quitarte a tu
           propietario.
         </p>
 
@@ -128,7 +129,7 @@ export function ScrollytellingColumn({
         </div>
 
         {/* Editorial Property Context Card (Single Elevation + Discreet Live-Call Personalizer) */}
-        <div className="mt-8 bg-white border border-[#E4E7EC] rounded-2xl overflow-hidden">
+        <div className="mt-8 bg-white border border-[#EBE6DF] rounded-2xl overflow-hidden">
           <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr] items-stretch">
             <div className="relative h-44 sm:h-auto bg-[#EAE4DC] overflow-hidden">
               {!imgFailed ? (
@@ -149,15 +150,15 @@ export function ScrollytellingColumn({
             <div className="p-5 flex flex-col justify-between gap-4 min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-2.5">
                 <div className="min-w-0">
-                  <div className="text-[12px] font-medium text-[#64748B]">
+                  <div className="text-[12px] font-medium text-[#555555]">
                     Caso en vivo · {state.agencyName}
                   </div>
-                  <div className="text-[19px] font-bold text-[#0F172A] tracking-tight mt-0.5">
+                  <div className="text-[19px] font-bold text-[#111111] tracking-tight mt-0.5">
                     {state.propertyName} · CDMX
                   </div>
-                  <p className="text-[13px] text-[#475569] m-0 mt-1">
+                  <p className="text-[13px] text-[#555555] m-0 mt-1">
                     Propietario: Ricardo · Inquilina: Daniela · Renta{" "}
-                    <span className="font-mono tabular-nums font-semibold text-[#0F172A]">
+                    <span className="font-mono tabular-nums font-semibold text-[#111111]">
                       {formatMxn(sc.monthlyRent)}/mes
                     </span>
                   </p>
@@ -167,7 +168,7 @@ export function ScrollytellingColumn({
                   type="button"
                   onClick={handleToggleCustomize}
                   aria-expanded={customizeOpen}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-[12px] font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] text-[12px] font-semibold text-[#555555] hover:text-[#111111] hover:bg-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{customizeOpen ? "Cerrar" : "Personalizar reunión"}</span>
@@ -176,23 +177,23 @@ export function ScrollytellingColumn({
 
               <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[#ECEFF3]">
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#64748B]">Comisión</div>
+                  <div className="text-[11px] text-[#555555]">Comisión</div>
                   <div
                     className={`text-[15px] font-bold font-mono tabular-nums mt-0.5 ${
-                      state.placementCompleted ? "text-[#16A34A]" : "text-[#0F172A]"
+                      state.placementCompleted ? "text-[#16A34A]" : "text-[#111111]"
                     }`}
                   >
                     {commissionDisplay}
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#64748B]">Saldo del mes</div>
+                  <div className="text-[11px] text-[#555555]">Saldo del mes</div>
                   <div
                     className={`mt-0.5 ${
                       balanceDisplay === "Por iniciar"
-                        ? "text-[13px] font-semibold text-[#64748B] pt-0.5"
+                        ? "text-[13px] font-semibold text-[#555555] pt-0.5"
                         : `text-[15px] font-bold font-mono tabular-nums ${
-                            state.paymentSettled ? "text-[#16A34A]" : "text-[#0F172A]"
+                            state.paymentSettled ? "text-[#16A34A]" : "text-[#111111]"
                           }`
                     }`}
                   >
@@ -200,14 +201,14 @@ export function ScrollytellingColumn({
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#64748B]">Incidencias</div>
+                  <div className="text-[11px] text-[#555555]">Incidencias</div>
                   <div
                     className={`text-[12.5px] font-semibold mt-0.5 leading-snug ${
                       state.visitApproved
                         ? "text-[#16A34A]"
                         : state.incidentReported
                           ? "text-[#B45309]"
-                          : "text-[#475569]"
+                          : "text-[#555555]"
                     }`}
                   >
                     {incidentDisplay}
@@ -220,10 +221,10 @@ export function ScrollytellingColumn({
           {customizeOpen && (
             <form
               onSubmit={handleApplyCallContext}
-              className="px-5 py-4 bg-[#F8FAFC] border-t border-[#E4E7EC] grid grid-cols-1 sm:grid-cols-[1fr_1fr_130px_auto] gap-3 items-end"
+              className="px-5 py-4 bg-[#F8FAFC] border-t border-[#EBE6DF] grid grid-cols-1 sm:grid-cols-[1fr_1fr_130px_auto] gap-3 items-end"
             >
               <div>
-                <label htmlFor="live-agency" className="block text-[11.5px] font-semibold text-[#475569] mb-1">
+                <label htmlFor="live-agency" className="block text-[11.5px] font-semibold text-[#555555] mb-1">
                   Inmobiliaria en llamada
                 </label>
                 <input
@@ -232,11 +233,11 @@ export function ScrollytellingColumn({
                   value={draftAgency}
                   onChange={(e) => setDraftAgency(e.target.value)}
                   placeholder="Ej. Nido Bienes Raíces"
-                  className="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] text-[#0F172A]"
+                  className="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] text-[#111111]"
                 />
               </div>
               <div>
-                <label htmlFor="live-property" className="block text-[11.5px] font-semibold text-[#475569] mb-1">
+                <label htmlFor="live-property" className="block text-[11.5px] font-semibold text-[#555555] mb-1">
                   Propiedad de ejemplo
                 </label>
                 <input
@@ -245,11 +246,11 @@ export function ScrollytellingColumn({
                   value={draftProperty}
                   onChange={(e) => setDraftProperty(e.target.value)}
                   placeholder="Ej. Masaryk 114"
-                  className="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] text-[#0F172A]"
+                  className="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] text-[#111111]"
                 />
               </div>
               <div>
-                <label htmlFor="live-rent" className="block text-[11.5px] font-semibold text-[#475569] mb-1">
+                <label htmlFor="live-rent" className="block text-[11.5px] font-semibold text-[#555555] mb-1">
                   Renta mensual
                 </label>
                 <input
@@ -260,7 +261,7 @@ export function ScrollytellingColumn({
                   step={500}
                   value={draftRent}
                   onChange={(e) => setDraftRent(e.target.value)}
-                  className="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] font-mono tabular-nums text-[#0F172A]"
+                  className="w-full h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[13px] font-mono tabular-nums text-[#111111]"
                 />
               </div>
               <button
@@ -278,20 +279,20 @@ export function ScrollytellingColumn({
       <section
         id="colocacion"
         ref={registerSectionRef("colocacion")}
-        className="scroll-mt-24 py-16 lg:py-24 border-b border-[#E4E7EC]"
+        className="scroll-mt-24 py-16 lg:py-24 border-b border-[#EBE6DF]"
       >
         <p className="text-[13px] font-semibold text-[#1F3A5F] m-0">
           01. Colocación y liquidez · Día 1
         </p>
-        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#0F172A] leading-[1.12] mt-2 text-balance">
+        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#111111] leading-[1.12] mt-2 text-balance">
           Del «sí la quiero» a las llaves, cobrando 50/50 sin costo.
         </h2>
-        <p className="text-[15.5px] text-[#475569] leading-[1.6] mt-3 max-w-[60ch]">
+        <p className="text-[15.5px] text-[#555555] leading-[1.6] mt-3 max-w-[60ch]">
           Sin perseguir PDFs por chat ni esperar semanas para cobrar. Tu asesora inicia el alta en un mensaje y, al
           domiciliar la renta, adelantamos tu comisión en dos exhibiciones sin costo para ti ni para el inquilino.
         </p>
 
-        <ol className="mt-7 m-0 p-0 list-none divide-y divide-[#E4E7EC] border-y border-[#E4E7EC]">
+        <ol className="mt-7 m-0 p-0 list-none divide-y divide-[#EBE6DF] border-y border-[#EBE6DF]">
           {[
             {
               idx: 1,
@@ -324,38 +325,38 @@ export function ScrollytellingColumn({
               <li key={item.idx} className="py-3.5 flex items-start gap-3.5">
                 <span
                   className={`w-6 h-6 rounded-full text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5 transition-colors duration-300 ${
-                    done ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#E2E8F0] text-[#475569]"
+                    done ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#E2E8F0] text-[#555555]"
                   }`}
                 >
                   {done ? <Check className="w-3.5 h-3.5" /> : `0${item.idx}`}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[14.5px] font-semibold text-[#0F172A]">{item.title}</div>
-                  <p className="text-[13.5px] text-[#475569] m-0 mt-0.5 leading-relaxed">{item.detail}</p>
+                  <div className="text-[14.5px] font-semibold text-[#111111]">{item.title}</div>
+                  <p className="text-[13.5px] text-[#555555] m-0 mt-0.5 leading-relaxed">{item.detail}</p>
                 </div>
               </li>
             );
           })}
         </ol>
 
-        <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-6 bg-white border border-[#E4E7EC] rounded-2xl p-5">
+        <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-6 bg-white border border-[#EBE6DF] rounded-2xl p-5">
           <div>
-            <div className="text-[12px] font-medium text-[#64748B]">01 · A la firma del contrato (50%)</div>
-            <div className="text-[26px] font-bold font-mono tabular-nums text-[#0F172A] mt-1">
+            <div className="text-[12px] font-medium text-[#555555]">01 · A la firma del contrato (50%)</div>
+            <div className="text-[26px] font-bold font-mono tabular-nums text-[#111111] mt-1">
               {formatMxn(sc.commissionSigning)}
             </div>
-            <p className="text-[12.5px] text-[#64748B] m-0 mt-1">
+            <p className="text-[12.5px] text-[#555555] m-0 mt-1">
               {state.placementCompleted
                 ? `Acreditado al firmar ${state.propertyName}`
                 : "Disponible al firmarse el contrato"}
             </p>
           </div>
           <div className="sm:border-l sm:border-[#ECEFF3] sm:pl-6">
-            <div className="text-[12px] font-medium text-[#64748B]">02 · A la entrega de llaves (50%)</div>
-            <div className="text-[26px] font-bold font-mono tabular-nums text-[#0F172A] mt-1">
+            <div className="text-[12px] font-medium text-[#555555]">02 · A la entrega de llaves (50%)</div>
+            <div className="text-[26px] font-bold font-mono tabular-nums text-[#111111] mt-1">
               {formatMxn(sc.commissionDelivery)}
             </div>
-            <p className="text-[12.5px] text-[#64748B] m-0 mt-1">
+            <p className="text-[12.5px] text-[#555555] m-0 mt-1">
               $0 costo domiciliando la renta · El inquilino no lo paga
             </p>
           </div>
@@ -365,7 +366,7 @@ export function ScrollytellingColumn({
           <button
             type="button"
             onClick={() => onOpenEvidence("check_pdf")}
-            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#008069] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer"
           >
             <FileText className="w-4 h-4" aria-hidden="true" />
             <span>Ver Check verificado (PDF)</span>
@@ -386,52 +387,52 @@ export function ScrollytellingColumn({
       <section
         id="cobrar"
         ref={registerSectionRef("cobrar")}
-        className="scroll-mt-24 py-16 lg:py-24 border-b border-[#E4E7EC]"
+        className="scroll-mt-24 py-16 lg:py-24 border-b border-[#EBE6DF]"
       >
         <p className="text-[13px] font-semibold text-[#1F3A5F] m-0">
           02. Cobranza conciliada · Mes 1
         </p>
-        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#0F172A] leading-[1.12] mt-2 text-balance">
+        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#111111] leading-[1.12] mt-2 text-balance">
           Cobra el día 1, sin llamadas incómodas ni capturas perdidas.
         </h2>
-        <p className="text-[15.5px] text-[#475569] leading-[1.6] mt-3 max-w-[60ch]">
+        <p className="text-[15.5px] text-[#555555] leading-[1.6] mt-3 max-w-[60ch]">
           Tlachito envía el recordatorio por WhatsApp antes del vencimiento, concilia el pago contra la propiedad y
           entrega el comprobante automático para inquilina y propietario.
         </p>
 
-        <div className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-5 bg-white border border-[#E4E7EC] rounded-2xl p-5">
+        <div className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-5 bg-white border border-[#EBE6DF] rounded-2xl p-5">
           <div>
-            <div className="text-[12px] text-[#64748B]">Pago acreditado</div>
-            <div className="text-[26px] font-bold font-mono tabular-nums text-[#0F172A] mt-1">
+            <div className="text-[12px] text-[#555555]">Pago acreditado</div>
+            <div className="text-[26px] font-bold font-mono tabular-nums text-[#111111] mt-1">
               {state.paymentSettled ? formatMxn(sc.monthlyRent) : "$0"}
             </div>
-            <p className="text-[12px] text-[#64748B] m-0 mt-1">
+            <p className="text-[12px] text-[#555555] m-0 mt-1">
               {state.paymentSettled ? `Confirmado en ${state.propertyName}` : "Se concilia en WhatsApp"}
             </p>
           </div>
           <div className="sm:border-l sm:border-[#ECEFF3] sm:pl-5">
-            <div className="text-[12px] text-[#64748B]">Saldo del mes</div>
+            <div className="text-[12px] text-[#555555]">Saldo del mes</div>
             <div
               className={`text-[26px] font-bold font-mono tabular-nums mt-1 ${
-                state.paymentSettled ? "text-[#16A34A]" : "text-[#0F172A]"
+                state.paymentSettled ? "text-[#16A34A]" : "text-[#111111]"
               }`}
             >
               {state.paymentSettled ? "$0" : formatMxn(sc.monthlyRent)}
             </div>
-            <p className="text-[12px] text-[#64748B] m-0 mt-1">
+            <p className="text-[12px] text-[#555555] m-0 mt-1">
               Baja a $0 solo tras confirmarse el cobro completo
             </p>
           </div>
           <div className="sm:border-l sm:border-[#ECEFF3] sm:pl-5">
-            <div className="text-[12px] text-[#64748B]">Comprobante</div>
-            <div className="text-[15px] font-bold text-[#0F172A] mt-2">
+            <div className="text-[12px] text-[#555555]">Comprobante</div>
+            <div className="text-[15px] font-bold text-[#111111] mt-2">
               {state.paymentSettled ? "Enviado por WhatsApp" : "Automático al pago"}
             </div>
-            <p className="text-[12px] text-[#64748B] m-0 mt-1">Historial guardado para Ricardo</p>
+            <p className="text-[12px] text-[#555555] m-0 mt-1">Historial guardado para Ricardo</p>
           </div>
         </div>
 
-        <ol className="mt-6 m-0 p-0 list-none divide-y divide-[#E4E7EC] border-b border-[#E4E7EC]">
+        <ol className="mt-6 m-0 p-0 list-none divide-y divide-[#EBE6DF] border-b border-[#EBE6DF]">
           {[
             {
               step: "01",
@@ -455,14 +456,14 @@ export function ScrollytellingColumn({
             <li key={row.step} className="py-3 flex items-start gap-3.5">
               <span
                 className={`w-6 h-6 rounded-full text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5 ${
-                  row.done ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#E2E8F0] text-[#475569]"
+                  row.done ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#E2E8F0] text-[#555555]"
                 }`}
               >
                 {row.done ? <Check className="w-3.5 h-3.5" /> : row.step}
               </span>
               <div className="min-w-0">
-                <div className="text-[14.5px] font-semibold text-[#0F172A]">{row.title}</div>
-                <p className="text-[13.5px] text-[#475569] m-0 mt-0.5">{row.detail}</p>
+                <div className="text-[14.5px] font-semibold text-[#111111]">{row.title}</div>
+                <p className="text-[13.5px] text-[#555555] m-0 mt-0.5">{row.detail}</p>
               </div>
             </li>
           ))}
@@ -472,7 +473,7 @@ export function ScrollytellingColumn({
           <button
             type="button"
             onClick={() => onOpenEvidence("receipt_pdf")}
-            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#008069] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer"
           >
             <Receipt className="w-4 h-4" aria-hidden="true" />
             <span>Ver recibo conciliado (PDF)</span>
@@ -493,46 +494,46 @@ export function ScrollytellingColumn({
       <section
         id="atender"
         ref={registerSectionRef("atender")}
-        className="scroll-mt-24 py-16 lg:py-24 border-b border-[#E4E7EC]"
+        className="scroll-mt-24 py-16 lg:py-24 border-b border-[#EBE6DF]"
       >
         <p className="text-[13px] font-semibold text-[#1F3A5F] m-0">
           03. Atención e incidencias · Mes 2
         </p>
-        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#0F172A] leading-[1.12] mt-2 text-balance">
+        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#111111] leading-[1.12] mt-2 text-balance">
           Incidencias de fin de semana resueltas con un toque tuyo.
         </h2>
-        <p className="text-[15.5px] text-[#475569] leading-[1.6] mt-3 max-w-[60ch]">
+        <p className="text-[15.5px] text-[#555555] leading-[1.6] mt-3 max-w-[60ch]">
           Cuando Daniela reporta una fuga con foto, Tlachito revisa el contrato por ti, identifica quién cubre el gasto
           y te deja la autorización lista en WhatsApp. Prueba aprobarla ahora mismo.
         </p>
 
-        <div className="mt-7 bg-white border border-[#E4E7EC] rounded-2xl p-5">
+        <div className="mt-7 bg-white border border-[#EBE6DF] rounded-2xl p-5">
           <dl className="m-0 divide-y divide-[#ECEFF3] text-[14px]">
             <div className="py-3 first:pt-0 flex flex-wrap justify-between gap-2">
-              <dt className="text-[#64748B]">Reporte recibido</dt>
-              <dd className="m-0 font-semibold text-[#0F172A]">Fuga bajo el fregadero</dd>
+              <dt className="text-[#555555]">Reporte recibido</dt>
+              <dd className="m-0 font-semibold text-[#111111]">Fuga bajo el fregadero</dd>
             </div>
             <div className="py-3 flex flex-wrap justify-between gap-2">
-              <dt className="text-[#64748B]">Regla detectada en contrato</dt>
-              <dd className="m-0 font-semibold text-[#0F172A]">Reparación de plomería: cubre arrendador</dd>
+              <dt className="text-[#555555]">Regla detectada en contrato</dt>
+              <dd className="m-0 font-semibold text-[#111111]">Reparación de plomería: cubre arrendador</dd>
             </div>
             <div className="py-3 flex flex-wrap justify-between gap-2">
-              <dt className="text-[#64748B]">Estado en la ficha</dt>
+              <dt className="text-[#555555]">Estado en la ficha</dt>
               <dd
                 className={`m-0 font-semibold ${
                   state.visitApproved
                     ? "text-[#16A34A]"
                     : state.incidentReported
                       ? "text-[#B45309]"
-                      : "text-[#475569]"
+                      : "text-[#555555]"
                 }`}
               >
                 {incidentDisplay}
               </dd>
             </div>
             <div className="py-3 last:pb-0 flex flex-wrap justify-between gap-2">
-              <dt className="text-[#64748B]">Nota de transparencia</dt>
-              <dd className="m-0 text-[#475569] text-right">
+              <dt className="text-[#555555]">Nota de transparencia</dt>
+              <dd className="m-0 text-[#555555] text-right">
                 Aprobar la visita agenda al técnico; no es una reparación concluida.
               </dd>
             </div>
@@ -544,7 +545,7 @@ export function ScrollytellingColumn({
                 <button
                   type="button"
                   onClick={onApproveVisit}
-                  className="px-4 py-2.5 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
                 >
                   Aprobar visita del plomero
                 </button>
@@ -586,13 +587,13 @@ export function ScrollytellingColumn({
         <p className="text-[13px] font-semibold text-[#1F3A5F] m-0">
           04. Objeciones y preguntas frecuentes
         </p>
-        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#0F172A] leading-[1.12] mt-2 text-balance">
+        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#111111] leading-[1.12] mt-2 text-balance">
           Resuelve cualquier duda directo en WhatsApp.
         </h2>
-        <p className="text-[15.5px] text-[#475569] leading-[1.6] mt-3 max-w-[60ch]">
+        <p className="text-[15.5px] text-[#555555] leading-[1.6] mt-3 max-w-[60ch]">
           ¿Te preguntas si conservas el 100% de tu cartera, cómo se fondea el Adelanto, si pedimos fianza o aval, o qué
           papel tiene la constancia NOM-151? Tlachito abrió el menú{" "}
-          <strong className="text-[#0F172A]">«¿Qué quieres saber?»</strong> a tu derecha — toca cualquier pregunta o
+          <strong className="text-[#111111]">«¿Qué quieres saber?»</strong> a tu derecha — toca cualquier pregunta o
           escríbele directo.
         </p>
 
@@ -600,7 +601,7 @@ export function ScrollytellingColumn({
           <button
             type="button"
             onClick={onOpenFaqInWhatsApp}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
           >
             <MessageCircle className="w-4 h-4" aria-hidden="true" />
             <span>Mostrar «¿Qué quieres saber?» en WhatsApp</span>

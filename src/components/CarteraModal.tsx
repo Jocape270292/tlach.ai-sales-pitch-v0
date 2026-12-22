@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { calculateRentalScenario, formatMxn } from "../deckEconomics";
+import { calculateRentalScenario, formatMxn, fullPriceText } from "../deckEconomics";
 import { type ImmersiveState } from "../immersiveEngine";
 
 interface CarteraModalProps {
@@ -37,6 +37,7 @@ export function CarteraModal({
     monthlyRent: state.monthlyRent,
     ownDealsPerYear: state.ownDealsPerYear,
     referredDealsPerYear: state.referredDealsPerYear,
+    proPaymentMonths: state.proPaymentMonths,
   });
 
   return (
@@ -47,15 +48,15 @@ export function CarteraModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#111111]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
     >
-      <div className="bg-white border border-[#E4E7EC] rounded-2xl max-w-[920px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col">
+      <div className="bg-white border border-[#EBE6DF] rounded-2xl max-w-[920px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col">
         <div className="px-6 py-4 border-b border-[#ECEFF3] flex items-center justify-between gap-4 shrink-0">
           <div>
             <p className="text-[12px] font-semibold text-[#1F3A5F] m-0">
               Economía de tu inmobiliaria · {state.agencyName}
             </p>
-            <h2 id="cartera-modal-title" className="text-[19px] sm:text-[21px] font-bold text-[#0F172A] tracking-tight m-0 mt-0.5">
+            <h2 id="cartera-modal-title" className="text-[19px] sm:text-[21px] font-bold text-[#111111] tracking-tight m-0 mt-0.5">
               Simula tu adelanto 50/50 y tu kickback en Tu Renta Pro
             </h2>
           </div>
@@ -64,7 +65,7 @@ export function CarteraModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar simulador de cartera"
-            className="w-9 h-9 rounded-lg border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-[#E2E8F0] text-[#555555] hover:text-[#111111] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -73,7 +74,7 @@ export function CarteraModal({
         <div className="p-5 sm:p-6 overflow-y-auto space-y-6">
           {/* Quick Rent Presets */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[12.5px] font-semibold text-[#475569]">Renta de referencia rápida</span>
+            <span className="text-[12.5px] font-semibold text-[#555555]">Renta de referencia rápida</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {RENT_PRESETS.map((preset) => {
                 const active = state.monthlyRent === preset;
@@ -100,7 +101,7 @@ export function CarteraModal({
             <label className="block">
               <span className="flex items-center justify-between text-[12.5px] font-semibold text-[#334155]">
                 <span>Renta mensual</span>
-                <span className="font-mono tabular-nums text-[#0F172A]">{formatMxn(sc.monthlyRent)}</span>
+                <span className="font-mono tabular-nums text-[#111111]">{formatMxn(sc.monthlyRent)}</span>
               </span>
               <input
                 type="range"
@@ -116,7 +117,7 @@ export function CarteraModal({
             <label className="block">
               <span className="flex items-center justify-between text-[12.5px] font-semibold text-[#334155]">
                 <span>Rentas propias / año</span>
-                <span className="font-mono tabular-nums text-[#0F172A]">{sc.ownDealsPerYear}</span>
+                <span className="font-mono tabular-nums text-[#111111]">{sc.ownDealsPerYear}</span>
               </span>
               <input
                 type="range"
@@ -132,7 +133,7 @@ export function CarteraModal({
             <label className="block">
               <span className="flex items-center justify-between text-[12.5px] font-semibold text-[#334155]">
                 <span>Canal referido / año</span>
-                <span className="font-mono tabular-nums text-[#0F172A]">{sc.referredDealsPerYear}</span>
+                <span className="font-mono tabular-nums text-[#111111]">{sc.referredDealsPerYear}</span>
               </span>
               <input
                 type="range"
@@ -149,29 +150,29 @@ export function CarteraModal({
           {/* 3 Live Outputs */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
             <div>
-              <div className="text-[12px] text-[#64748B]">Adelanto sin costo (por cierre)</div>
-              <div className="text-[22px] font-extrabold tabular-nums text-[#0F172A] mt-1">
+              <div className="text-[12px] text-[#555555]">Adelanto sin costo (por cierre)</div>
+              <div className="text-[22px] font-extrabold tabular-nums text-[#111111] mt-1">
                 {formatMxn(sc.commissionSigning)} + {formatMxn(sc.commissionDelivery)}
               </div>
-              <p className="text-[11.5px] text-[#64748B] m-0 mt-1">
+              <p className="text-[11.5px] text-[#555555] m-0 mt-1">
                 50% firma + 50% entrega con CLABE SPEI (Stripe). El inquilino no lo paga.
               </p>
             </div>
             <div className="sm:border-l sm:border-[#E2E8F0] sm:pl-4">
-              <div className="text-[12px] text-[#64748B]">Kickback Pro anual (10% + 10%)</div>
+              <div className="text-[12px] text-[#555555]">Kickback Pro anual (10% + 10%)</div>
               <div className="text-[22px] font-extrabold tabular-nums text-[#16A34A] mt-1">
                 ~{formatMxn(Math.round(sc.annualTotalKickback))}
               </div>
-              <p className="text-[11.5px] text-[#64748B] m-0 mt-1">
+              <p className="text-[11.5px] text-[#555555] m-0 mt-1">
                 ~{formatMxn(sc.kickbackPerOwnDeal, true)} sin IVA por cierre propio o referido en Pro.
               </p>
             </div>
             <div className="sm:border-l sm:border-[#E2E8F0] sm:pl-4">
-              <div className="text-[12px] text-[#64748B]">Financiamientos opcionales</div>
-              <div className="text-[22px] font-extrabold tabular-nums text-[#0F172A] mt-1">
+              <div className="text-[12px] text-[#555555]">Financiamientos opcionales</div>
+              <div className="text-[22px] font-extrabold tabular-nums text-[#111111] mt-1">
                 3 × ~{formatMxn(sc.depositInstallment, true)}
               </div>
-              <p className="text-[11.5px] text-[#64748B] m-0 mt-1">
+              <p className="text-[11.5px] text-[#555555] m-0 mt-1">
                 Depósito en 3 cuotas, Renta Dividida y Anticipo (sujetos a evaluación).
               </p>
             </div>
@@ -179,24 +180,24 @@ export function CarteraModal({
 
           {/* Plans Comparison */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-            <div className="p-4 rounded-xl border border-[#E4E7EC]">
+            <div className="p-4 rounded-xl border border-[#EBE6DF]">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[15.5px] font-bold text-[#0F172A] m-0">Tu Renta</h3>
-                <span className="text-[14px] font-bold tabular-nums text-[#0F172A]">$0 anual</span>
+                <h3 className="text-[15.5px] font-bold text-[#111111] m-0">Tu Renta</h3>
+                <span className="text-[14px] font-bold tabular-nums text-[#111111]">Check acreditable</span>
               </div>
-              <p className="text-[12.5px] text-[#475569] mt-1.5 m-0 leading-relaxed">
-                Expediente digital con CLABE SPEI (Stripe) o pago libre sin costo fijo; Check individual opcional en $1,499.99.
+              <p className="text-[12.5px] text-[#555555] mt-1.5 m-0 leading-relaxed">
+                Expediente digital con CLABE SPEI (Stripe) o pago libre sin costo fijo; Check individual opcional en $1,499.99 + IVA.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-[#1F3A5F]/25 bg-[#F8FAFC]">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[15.5px] font-bold text-[#0F172A] m-0">Tu Renta Pro</h3>
+                <h3 className="text-[15.5px] font-bold text-[#111111] m-0">Tu Renta Pro</h3>
                 <span className="text-[13px] font-bold tabular-nums text-[#1F3A5F]">
-                  $4,899 contado · $5,999.99 plazos
+                  {fullPriceText(sc.monthlyRent)}
                 </span>
               </div>
-              <p className="text-[12.5px] text-[#475569] mt-1.5 m-0 leading-relaxed">
+              <p className="text-[12.5px] text-[#555555] mt-1.5 m-0 leading-relaxed">
                 Hasta 4 Checks del mismo cierre, doble firma, Tlachito ilimitado, seguimiento automático y 10% de
                 kickback sin IVA.
               </p>
@@ -204,7 +205,7 @@ export function CarteraModal({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ECEFF3]">
-            <span className="text-[12px] text-[#64748B]">
+            <span className="text-[12px] text-[#555555]">
               CLABE SPEI (Stripe) activa productos financieros; sin productos, pueden pagar como sea · Próximamente: línea de crédito para aliadas.
             </span>
 
@@ -214,7 +215,7 @@ export function CarteraModal({
                 onClose();
                 onOpenRegister();
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-semibold cursor-pointer whitespace-nowrap"
             >
               <span>Registrarme</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

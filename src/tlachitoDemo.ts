@@ -1,4 +1,4 @@
-import { calculateRentalScenario, DEFAULT_RENT, formatMxn } from "./deckEconomics";
+import { calculateRentalScenario, DEFAULT_RENT, formatMxn, priceText, fullPriceText, type PaymentMonths } from "./deckEconomics";
 
 export type TlachitoTopicId =
   | "intro"
@@ -44,13 +44,13 @@ export const TLACHITO_QUICK_PROMPTS: readonly TlachitoPromptChip[] = [
     label: "Tu Renta vs. Tu Renta Pro",
     prompt: "¿Cuál es la diferencia práctica entre Tu Renta y Tu Renta Pro?",
     category: "faq",
-    hint: "Carpeta sin cuota anual vs. piloto automático completo ($4,899/año)",
+    hint: "Expediente vs. automatización Pro; precio según la renta",
   },
   {
     label: "Kickback 10% en Pro",
     prompt: "¿Cuánto gano de kickback por comisiones en Pro?",
     category: "comisiones",
-    hint: "10% propio + 10% canal referido (~$422 sin IVA por cierre)",
+    hint: "10% en saldo por cartera propia y 10% por referido externo",
   },
   {
     label: "Depósito en 3 cuotas",
@@ -123,13 +123,13 @@ export const SPANISH_FAQ_ITEMS: readonly FaqItem[] = [
     id: "tu-renta-vs-pro",
     question: "¿Cuál es la diferencia práctica entre Tu Renta y Tu Renta Pro?",
     answer:
-      "Tu Renta (sin cuota anual) sirve si solo quieres ordenar el expediente, documentos e historial de pagos en una ficha. Tu Renta Pro ($4,899 MXN/año de contado) activa el piloto automático completo: hasta 4 Checks del mismo cierre, contrato y doble firma en celular, Tlachito ilimitado por WhatsApp y seguimiento automático. Para activar productos financieros la renta va por CLABE SPEI (Stripe); si no los necesitan, pueden pagar como sea.",
+      "Tu Renta organiza el expediente; Pro es un paquete anual con precio según el monto de renta, Tlachito ilimitado, notificaciones y conciliación automática. Para activar productos financieros la renta va por CLABE SPEI (Stripe); si no los necesitan, pueden pagar como sea.",
   },
   {
     id: "kickbacks",
     question: "¿Cómo se calcula el 10% de kickback por rentas propias y referidas?",
     answer:
-      "Por cada cierre con Tu Renta Pro de contado ($4,899 MXN/año), recibes 10% sobre lo cobrado antes de IVA (~$422 MXN) por cada renta propia que traes, y también 10% (~$422 MXN sin IVA) por cada renta que venga de un canal que hayas referido.",
+      "10% del importe efectivamente cobrado sin IVA en saldo por cartera propia; 10% por referido externo tras dos rentas mensuales pagadas.",
   },
   {
     id: "check-garantia",
@@ -153,14 +153,14 @@ export const SPANISH_FAQ_ITEMS: readonly FaqItem[] = [
 
 export const TLACHITO_RENT_PRESETS = [18000, 24500, 35000, 50000] as const;
 
-export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT): TlachitoReply {
+export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT, proPaymentMonths: PaymentMonths = 1, ownDealsPerYear = 12, referredDealsPerYear = 8): TlachitoReply {
   const q = userMessage
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
-  const sc = calculateRentalScenario({ monthlyRent, ownDealsPerYear: 12, referredDealsPerYear: 8 });
+  const sc = calculateRentalScenario({ monthlyRent, ownDealsPerYear, referredDealsPerYear, proPaymentMonths });
   const rTxt = formatMxn(sc.monthlyRent);
   const halfTxt = formatMxn(sc.commissionSigning);
   const depCuotaTxt = formatMxn(sc.depositInstallment, sc.monthlyRent === DEFAULT_RENT);
@@ -236,14 +236,14 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
     };
   }
 
-  if (q.includes("kickback") || q.includes("gano") || q.includes("referid")) {
+  if (q.includes("kickback") || q.includes("cashback") || q.includes("gano") || q.includes("referid")) {
     return {
       topic: "kickbacks",
-      text: "Con Tu Renta Pro ($4,899 MXN/año de contado) recibes 10% de kickback sin IVA (~$422) por cada renta propia y 10% (~$422) por cada renta de un canal referido. Con 20 rentas al año son ~$8,447 MXN extra.",
-      cardTitle: "Tu Renta Pro · $4,899 / año",
+      text: `Con Tu Renta Pro: ${priceText(sc.monthlyRent,sc.proPaymentMonths)}. Recibes 10% sobre lo efectivamente cobrado sin IVA como saldo por cartera propia; 10% por referido externo tras dos mensualidades pagadas de renta. ${sc.proQuote ? "Si se cobran todas las Pro del ejemplo: " + formatMxn(sc.annualOwnKickback,true) + " en saldo y " + formatMxn(sc.annualReferredKickback,true) + " por referidos.": "Precio por confirmar."}`,
+      cardTitle: `Tu Renta Pro · ${priceText(sc.monthlyRent,sc.proPaymentMonths)}`,
       cardLines: [
-        "10% sin IVA (~$422) por renta propia",
-        "10% sin IVA (~$422) por canal referido",
+        `10% por Pro propia en saldo: ${sc.proQuote ? formatMxn(sc.kickbackPerOwnDeal,true) : "por confirmar"} por contrato cobrado`,
+        `10% por referido externo: ${sc.proQuote ? formatMxn(sc.kickbackPerReferredDeal,true) : "por confirmar"} por contrato cobrado`,
       ],
       action: { label: "Abrir calculadora de cartera", action: "open_calc" },
     };
@@ -287,18 +287,18 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
   if (q.includes("adelanto") || q.includes("comision") || q.includes("domicili") || q.includes("liquidez")) {
     return {
       topic: "adelanto",
-      text: `Sobre una renta de ${rTxt} MXN cobrada vía su CLABE SPEI en tlach (respaldada por Stripe), adelantamos tu comisión a $0 costo: cobras ${halfTxt} al firmar y ${halfTxt} al entregar las llaves (el inquilino no paga nada de esto). Si no necesitan adelantos ni financiamientos, pueden pagar como sea. Además, en Tu Renta Pro ($4,899/año) ganas 10% de kickback (~$422 sin IVA) por cierre propio o referido.`,
+      text: `Sobre una renta de ${rTxt} MXN cobrada vía su CLABE SPEI en tlach (respaldada por Stripe), adelantamos tu comisión a $0 costo: cobras ${halfTxt} al firmar y ${halfTxt} con la primera renta (el inquilino no paga nada de esto). Si no necesitan adelantos ni financiamientos, pueden pagar como sea. La elegibilidad depende de evaluación. Pro: ${priceText(sc.monthlyRent,sc.proPaymentMonths)}.`,
       cardTitle: `Comisión adelantada sin costo · ${rTxt} MXN`,
       cardLines: [
         `01 · A la firma: ${halfTxt} (50%)`,
-        `02 · A la entrega: ${halfTxt} (50%)`,
-        "Requiere CLABE SPEI · Extra en Pro: 10% propio + 10% referido (~$422 sin IVA)",
+        `02 · Con la primera renta: ${halfTxt} (50%)`,
+        "Requiere domiciliación y evaluación · Cashback y referido Pro se calculan por separado",
       ],
       action: { label: "Simular con otra renta", action: "open_calc" },
     };
   }
 
-  if (q.includes("pago") || q.includes("cobro") || q.includes("recibo") || q.includes("saldo") || q.includes("cobrar")) {
+  if (!(/\bpro\b/.test(q) || q.includes("precio") || q.includes("plan") || q.includes("parcialidad")) && (q.includes("pago") || q.includes("cobro") || q.includes("recibo") || q.includes("saldo") || q.includes("cobrar"))) {
     return {
       topic: "cobrar",
       text: `Listo: Daniela ya transfirió por SPEI sus ${rTxt} MXN a la CLABE única de Ámsterdam 73 (respaldada por Stripe). El saldo quedó en $0 sin pedir capturas y ya le envié su recibo por WhatsApp. Si en otra renta no quieren productos financieros, pueden pagar como sea.`,
@@ -321,12 +321,12 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
   ) {
     return {
       topic: "planes",
-      text: "Tu Renta (sin cuota anual) ordena expediente, documentos e historial de pagos en una ficha. Tu Renta Pro ($4,899 MXN/año de contado, o $5,999.99 a plazos) activa el piloto automático completo: hasta 4 Checks del mismo cierre, contrato y doble firma en celular, Tlachito ilimitado y seguimiento automático. Para activar productos financieros la renta va por CLABE SPEI (Stripe); sin productos, pueden pagar como sea.",
+      text: `Tu Renta ordena expediente, documentos e historial. Tu Renta Pro añade Tlachito ilimitado, notificaciones y conciliación automática: ${fullPriceText(sc.monthlyRent)}. El acceso a financiamientos con CLABE SPEI está sujeto a evaluación.`,
       cardTitle: "Tu Renta vs. Tu Renta Pro",
       cardLines: [
-        "Tu Renta ($0 cuota anual): orden, expediente e historial",
-        "Tu Renta Pro ($4,899/año): hasta 4 Checks + Tlachito ilimitado",
-        "Check individual: $1,499.99 · CLABE SPEI opcional según productos",
+        "Tu Renta: orden, expediente e historial",
+        `Pro: ${priceText(sc.monthlyRent,sc.proPaymentMonths)}`,
+        "Check individual: $1,499.99 + IVA acreditable a Pro",
       ],
       action: { label: "Ver demo Tu Renta vs. Pro (0:24)", action: "play_demo", slide: 5, startSec: 0 },
     };
@@ -356,7 +356,7 @@ export function getTlachitoReply(userMessage: string, monthlyRent = DEFAULT_RENT
   ) {
     return {
       topic: "intro",
-      text: "Puedes registrar tu inmobiliaria hoy sin costo fijo en Tu Renta ($0) o activar Tu Renta Pro ($4,899/año) con tu primera propiedad real.",
+      text: `Puedes registrar tu inmobiliaria y activar tu primera propiedad. Tu Renta Pro: ${priceText(sc.monthlyRent,sc.proPaymentMonths)}.`,
       cardTitle: "Registro de inmobiliaria · tlach.ai",
       cardLines: ["Sin exclusividad en tu cartera", "Activa tu primera propiedad en WhatsApp"],
       action: { label: "Registrarme en tlach.ai →", action: "open_booking" },

@@ -1,3 +1,5 @@
+import {intakeFields,prospect} from "../prospect";
+const STEP_EASE = [0.22, 1, 0.36, 1] as const;
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -19,6 +21,8 @@ import {
 } from "../immersiveEngine";
 
 interface OperationIntakeViewProps {
+  initialTeam?:number; initialPortfolio?:number;
+  known?: ReturnType<typeof import("../prospect").prospect>;
   initialAgencyName: string;
   initialPropertyName: string;
   initialMonthlyRent: number;
@@ -56,16 +60,6 @@ const FOCUS_CARDS: readonly {
   },
 ] as const;
 
-const TEAM_SIZE_OPTIONS: readonly {
-  id: OrgOperationProfileId;
-  title: string;
-  cue: string;
-}[] = [
-  { id: "independiente", title: "Trabajo solo", cue: "1 persona" },
-  { id: "boutique", title: "Equipo chico", cue: "2 a 6 asesores" },
-  { id: "escala", title: "Equipo grande", cue: "Más de 6 asesores" },
-] as const;
-
 const SEGMENT_DISPLAY: Record<EconomicSegmentId, { range: string; shortLabel: string }> = {
   popular: { range: "Menos de $12,000", shortLabel: "Popular" },
   media: { range: "$12,000 a $24,000", shortLabel: "Media" },
@@ -73,32 +67,14 @@ const SEGMENT_DISPLAY: Record<EconomicSegmentId, { range: string; shortLabel: st
   plus: { range: "Más de $50,000", shortLabel: "Residencial Plus" },
 };
 
-interface VolumePreset {
-  label: string;
-  value: number;
+function Counter({label,value,change}:{label:string;value:string;change:(n:string)=>void}){
+ const n=Number(value);
+ return <div className="count-row"><span>{label}</span><div className="counter">
+ <button type="button" aria-label={"Disminuir · "+label} disabled={n<=1} onClick={()=>change(String(n-1))}>−</button>
+ <input aria-label={label} value={value} inputMode="numeric" onFocus={e=>e.target.select()} onChange={e=>{if(/^\d{0,6}$/.test(e.target.value))change(e.target.value)}}/>
+ <button type="button" aria-label={"Aumentar · "+label} disabled={n>=999999} onClick={()=>change(String(n+1))}>+</button>
+ </div></div>
 }
-
-const VOLUME_PRESETS: readonly VolumePreset[] = [
-  { label: "1 – 3", value: 2 },
-  { label: "4 – 10", value: 7 },
-  { label: "11 – 25", value: 18 },
-  { label: "26+", value: 35 },
-] as const;
-
-function snapVolumeToPreset(value: number, presets: readonly VolumePreset[]): number {
-  let closest = presets[0].value;
-  let bestDiff = Math.abs(value - closest);
-  for (const preset of presets) {
-    const diff = Math.abs(value - preset.value);
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      closest = preset.value;
-    }
-  }
-  return closest;
-}
-
-const STEP_EASE = [0.22, 1, 0.36, 1] as const;
 
 const stepVariants = {
   enter: (dir: number) => ({
@@ -118,7 +94,10 @@ const stepVariants = {
 };
 
 export function OperationIntakeView({
+  known,initialTeam,initialPortfolio,
   initialAgencyName,
+  initialMonthlyRent,
+  initialPropertyName,
   initialMonthlyRentals = 2,
   initialOrgProfileId = "independiente",
   initialEconomicSegmentId,
@@ -135,13 +114,15 @@ export function OperationIntakeView({
   const [operationFocus, setOperationFocus] = useState<OperationFocus>(
     initialOperationFocus ?? "ambas"
   );
-  const normalizedInitialOrg: OrgOperationProfileId =
-    initialOrgProfileId === "administradora" ? "boutique" : initialOrgProfileId;
-  const [orgProfileId, setOrgProfileId] = useState<OrgOperationProfileId>(normalizedInitialOrg);
-
-  const [monthlyRentalsOperated, setMonthlyRentalsOperated] = useState<number>(() =>
-    isRevisit ? snapVolumeToPreset(initialMonthlyRentals, VOLUME_PRESETS) : VOLUME_PRESETS[0].value
-  );
+  const fields=intakeFields(known??prospect(""),operationFocus);
+  const [people,setPeople]=useState(String(known?.people??initialTeam??(initialOrgProfileId==="independiente"?1:initialOrgProfileId==="escala"?7:3)));
+  const [closes,setCloses]=useState(String(fields.closings??(isRevisit&&initialOperationFocus!=="administracion"?initialMonthlyRentals:5)));
+  const [portfolio,setPortfolio]=useState(String(fields.portfolio??initialPortfolio??20));
+  const orgProfileId=known?.org??(Number(people)===1?"independiente":Number(people)<=6?"boutique":"escala");
+  const solo=orgProfileId==="independiente";
+  const valid=(!fields.team||+people>0)&&(!fields.askClosings||+closes>0)&&(!fields.askPortfolio||+portfolio>0);
+  const [rentInput,setRentInput] = useState(String(known?.q.monthlyRent ?? (isRevisit ? initialMonthlyRent : "")));
+  const validRent = Number(rentInput) >= 5000 && Number(rentInput) <= 250000;
   const [economicSegmentId, setEconomicSegmentId] = useState<EconomicSegmentId | null>(
     initialEconomicSegmentId ?? null
   );
@@ -153,17 +134,10 @@ export function OperationIntakeView({
 
   const handlePickFocus = (focusId: OperationFocus) => {
     setOperationFocus(focusId);
-    if (!isRevisit) {
-      setMonthlyRentalsOperated(VOLUME_PRESETS[0].value);
-    }
     goStep(2);
   };
 
-  const handlePickOrg = (id: OrgOperationProfileId) => {
-    setOrgProfileId(id);
-  };
-
-  const handlePickSegmentAndLaunch = (segId: EconomicSegmentId) => {
+  const handlePickSegmentAndLaunch = (segId: EconomicSegmentId, exactRent?: number) => {
     const seg = ECONOMIC_SEGMENTS.find((s) => s.id === segId);
     if (!seg) return;
     setEconomicSegmentId(segId);
@@ -184,9 +158,11 @@ export function OperationIntakeView({
         initialAgencyName !== "Tu organización"
           ? initialAgencyName
           : activeOrg?.label ?? "Tu organización",
-      propertyName: seg.sampleProperty,
-      monthlyRent: seg.defaultRent,
-      monthlyRentalsOperated,
+      propertyName: known?.q.propertyName ?? (isRevisit && initialPropertyName !== "Ámsterdam 73" ? initialPropertyName : "Tu propiedad"),
+      monthlyRent: exactRent ?? known?.q.monthlyRent ?? seg.defaultRent,
+      teamSize:fields.team?+people:known?.people,
+      managedProperties:operationFocus==="colocacion"?undefined:+portfolio,
+      monthlyRentalsOperated:operationFocus==="administracion"?+portfolio:+closes,
       orgProfileId,
       economicSegmentId: seg.id,
       operationFocus,
@@ -194,33 +170,24 @@ export function OperationIntakeView({
     });
   };
 
-  const volumeQuestion =
-    operationFocus === "administracion"
-      ? "¿Cuántas rentas administras al mes?"
-      : operationFocus === "colocacion"
-        ? "¿Cuántas rentas cierras al mes?"
-        : "¿Cuántas rentas manejas al mes?";
-
-  const activeVolumeValue = snapVolumeToPreset(monthlyRentalsOperated, VOLUME_PRESETS);
-
   return (
-    <div className="min-h-dvh w-full bg-[#F5F4F0] text-[#0F172A] flex flex-col">
+    <div className="min-h-dvh w-full bg-transparent text-[#111111] flex flex-col">
       {/* Minimal Top Bar */}
-      <header className="h-[56px] px-5 sm:px-8 bg-white border-b border-[#E4E7EC] flex items-center justify-between gap-4 shrink-0">
+      <header className="demo-topbar demo-topbar--intake">
         <div className="flex items-center gap-3">
-          <span className="text-[18px] font-extrabold tracking-tight text-[#0F172A]">tlach.ai</span>
+          <span className="brandmark demo-topbar-logo">tlach.ai</span>
           <span aria-hidden="true" className="text-[#CBD5E1]">
             ·
           </span>
-          <span className="text-[12px] font-semibold text-[#64748B] tabular-nums">
+          <span className="text-[12px] font-semibold text-[#555555] tabular-nums">
             {step} / 3
           </span>
         </div>
 
-        <button
+        {isRevisit && <button
           type="button"
           onClick={onSkip}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12.5px] font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] whitespace-nowrap cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12.5px] font-semibold text-[#555555] hover:text-[#111111] hover:bg-[#F8FAFC] whitespace-nowrap cursor-pointer transition-colors"
         >
           {isRevisit ? (
             <>
@@ -230,13 +197,13 @@ export function OperationIntakeView({
           ) : (
             <span>Ir directo al ejemplo →</span>
           )}
-        </button>
+        </button>}
       </header>
 
       {/* Thin Progress Line */}
-      <div className="h-[3px] w-full bg-[#E4E7EC] overflow-hidden shrink-0" aria-hidden="true">
+      <div className="demo-topbar-progress overflow-hidden shrink-0" aria-hidden="true">
         <motion.div
-          className="h-full w-full origin-left bg-gradient-to-r from-[#1F3A5F] to-[#008069]"
+          className="h-full w-full origin-left bg-gradient-to-r from-[#1F3A5F] to-[#1F3A5F]"
           initial={false}
           animate={{ scaleX: step / 3 }}
           transition={{ duration: 0.4, ease: STEP_EASE }}
@@ -257,7 +224,7 @@ export function OperationIntakeView({
                 animate="center"
                 exit="exit"
               >
-                <h1 className="text-center text-[38px] sm:text-[54px] font-extrabold tracking-[-0.035em] text-[#0F172A] leading-[1.12] mb-12 sm:mb-16">
+                <h1 className="text-center text-[38px] sm:text-[54px] font-extrabold tracking-[-0.035em] text-[#111111] leading-[1.12] mb-12 sm:mb-16">
                   ¿Qué haces hoy?
                 </h1>
 
@@ -270,20 +237,20 @@ export function OperationIntakeView({
                         key={card.id}
                         type="button"
                         onClick={() => handlePickFocus(card.id)}
-                        className={`group text-left p-5 rounded-2xl border bg-white transition-all duration-200 cursor-pointer flex flex-col justify-between gap-6 shadow-[0_8px_22px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-[#008069] hover:shadow-[0_14px_28px_rgba(0,128,105,0.11)] ${
-                          active ? "border-[#008069] ring-1 ring-[#008069]" : "border-[#D8DEE6]"
+                        className={`group text-left p-5 rounded-2xl border bg-white transition-all duration-200 cursor-pointer flex flex-col justify-between gap-6 shadow-[0_8px_22px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-[#1F3A5F] hover:shadow-[0_14px_28px_rgba(31,58,95,0.11)] ${
+                          active ? "border-[#1F3A5F] ring-1 ring-[#1F3A5F]" : "border-[#d6d2cc]"
                         }`}
                       >
-                        <div className="w-11 h-11 rounded-xl bg-[#F0FDF4] text-[#008069] group-hover:bg-[#008069] group-hover:text-white flex items-center justify-center transition-colors">
+                        <div className="w-11 h-11 rounded-xl bg-[#E1ECF4] text-[#1F3A5F] group-hover:bg-[#111111] group-hover:text-white flex items-center justify-center transition-colors">
                           <Icon className="w-5 h-5" aria-hidden="true" />
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[17px] font-extrabold text-[#0F172A] tracking-tight leading-snug">
+                          <span className="text-[17px] font-extrabold text-[#111111] tracking-tight leading-snug">
                             {card.title}
                           </span>
                           <ArrowRight
-                            className="w-4 h-4 shrink-0 text-[#64748B] group-hover:text-[#008069] transition-transform group-hover:translate-x-0.5"
+                            className="w-4 h-4 shrink-0 text-[#555555] group-hover:text-[#1F3A5F] transition-transform group-hover:translate-x-0.5"
                             aria-hidden="true"
                           />
                         </div>
@@ -304,62 +271,13 @@ export function OperationIntakeView({
                 animate="center"
                 exit="exit"
               >
-                <h1 className="text-center text-[38px] sm:text-[54px] font-extrabold tracking-[-0.035em] text-[#0F172A] leading-[1.12] mb-12 sm:mb-16">
-                  ¿De qué tamaño es tu equipo?
-                </h1>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {TEAM_SIZE_OPTIONS.map((option) => {
-                    const active = orgProfileId === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => handlePickOrg(option.id)}
-                        className={`text-left px-5 py-4 rounded-2xl border transition-all cursor-pointer flex flex-col gap-1 ${
-                          active
-                            ? "bg-[#1F3A5F] border-[#1F3A5F] text-white shadow-[0_10px_24px_rgba(31,58,95,0.18)]"
-                            : "bg-white border-[#D8DEE6] text-[#0F172A] hover:border-[#94A3B8]"
-                        }`}
-                      >
-                        <span className="text-[16px] font-bold">{option.title}</span>
-                        <span
-                          className={`text-[12.5px] font-semibold ${
-                            active ? "text-[#4ADE80]" : "text-[#64748B]"
-                          }`}
-                        >
-                          {option.cue}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <h1 className="business-title">Cuéntanos un poco de tu negocio.</h1>
+                <div className="counts">
+                  {fields.team && <Counter label="¿Cuántas personas forman parte de tu equipo?" value={people} change={setPeople}/>}
+                  {fields.askClosings && <Counter label={solo?"¿Cuántas propiedades rentas en promedio al mes?":"¿Cuántas propiedades rentan en promedio al mes?"} value={closes} change={setCloses}/>}
+                  {fields.askPortfolio && <Counter label={solo?"¿Cuántas propiedades administras actualmente?":"¿Cuántas propiedades administran actualmente?"} value={portfolio} change={setPortfolio}/>}
+                  {!valid && <p role="alert">Ingresa un número entero mayor que cero.</p>}
                 </div>
-
-                <div className="mt-10">
-                  <div className="text-[18px] sm:text-[21px] font-extrabold text-[#0F172A] text-center mb-5">
-                    {volumeQuestion}
-                  </div>
-                  <div className="grid grid-cols-4 gap-2.5">
-                    {VOLUME_PRESETS.map((preset) => {
-                      const active = activeVolumeValue === preset.value;
-                      return (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => setMonthlyRentalsOperated(preset.value)}
-                          className={`h-12 rounded-xl border text-[15px] font-extrabold tabular-nums transition-all cursor-pointer ${
-                            active
-                              ? "bg-[#008069] border-[#008069] text-white shadow-[0_8px_18px_rgba(0,128,105,0.22)]"
-                              : "bg-white border-[#D8DEE6] text-[#0F172A] hover:border-[#008069]"
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 <div className="flex items-center justify-between gap-3 mt-9">
                   <button
                     type="button"
@@ -370,7 +288,7 @@ export function OperationIntakeView({
                         goStep(1);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-[13px] font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-white cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-[13px] font-semibold text-[#555555] hover:text-[#111111] hover:bg-white cursor-pointer transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                     <span>Atrás</span>
@@ -378,8 +296,8 @@ export function OperationIntakeView({
 
                   <button
                     type="button"
-                    onClick={() => goStep(3)}
-                    className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#1F3A5F] hover:bg-[#172C49] text-white text-[14px] font-bold shadow-[0_8px_22px_rgba(31,58,95,0.2)] cursor-pointer transition-colors"
+                    disabled={!valid} onClick={() => known?.segment ? handlePickSegmentAndLaunch(known.segment) : goStep(3)}
+                    className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#111111] disabled:opacity-40 hover:bg-[#1F3A5F] text-white text-[14px] font-bold shadow-[0_8px_22px_rgba(31,58,95,0.2)] cursor-pointer transition-colors"
                   >
                     <span>Continuar</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -398,8 +316,8 @@ export function OperationIntakeView({
                 animate="center"
                 exit="exit"
               >
-                <h1 className="text-center text-[38px] sm:text-[54px] font-extrabold tracking-[-0.035em] text-[#0F172A] leading-[1.12] mb-12 sm:mb-16">
-                  ¿De cuánto son tus rentas?
+                <h1 className="text-center text-[38px] sm:text-[54px] font-extrabold tracking-[-0.035em] text-[#111111] leading-[1.12] mb-12 sm:mb-16">
+                  ¿Cuál es tu renta mensual promedio?
                 </h1>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -410,22 +328,22 @@ export function OperationIntakeView({
                       <button
                         key={seg.id}
                         type="button"
-                        onClick={() => handlePickSegmentAndLaunch(seg.id)}
-                        className={`group text-left px-5 py-5 rounded-2xl border bg-white transition-all duration-200 cursor-pointer flex items-center justify-between gap-4 shadow-[0_8px_22px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-[#008069] hover:shadow-[0_14px_28px_rgba(0,128,105,0.11)] ${
-                          active ? "border-[#008069] ring-1 ring-[#008069]" : "border-[#D8DEE6]"
+                        onClick={() => { setEconomicSegmentId(seg.id); setRentInput(String(seg.defaultRent)); }}
+                        className={`group text-left px-5 py-5 rounded-2xl border bg-white transition-all duration-200 cursor-pointer flex items-center justify-between gap-4 shadow-[0_8px_22px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-[#1F3A5F] hover:shadow-[0_14px_28px_rgba(31,58,95,0.11)] ${
+                          active ? "border-[#1F3A5F] ring-1 ring-[#1F3A5F]" : "border-[#d6d2cc]"
                         }`}
                       >
                         <div>
-                          <div className="text-[18px] font-extrabold text-[#0F172A] tabular-nums tracking-tight">
+                          <div className="text-[18px] font-extrabold text-[#111111] tabular-nums tracking-tight">
                             {display.range}
                           </div>
-                          <div className="text-[12.5px] font-semibold text-[#64748B] mt-0.5">
+                          <div className="text-[12.5px] font-semibold text-[#555555] mt-0.5">
                             {display.shortLabel}
                           </div>
                         </div>
 
                         <ArrowRight
-                          className="w-4 h-4 shrink-0 text-[#64748B] group-hover:text-[#008069] transition-transform group-hover:translate-x-0.5"
+                          className="w-4 h-4 shrink-0 text-[#555555] group-hover:text-[#1F3A5F] transition-transform group-hover:translate-x-0.5"
                           aria-hidden="true"
                         />
                       </button>
@@ -433,11 +351,17 @@ export function OperationIntakeView({
                   })}
                 </div>
 
+                <div className="mt-5 flex items-end gap-3 max-w-xl mx-auto">
+                  <label className="flex-1 text-sm font-semibold text-[#334155]">Renta mensual promedio (MXN)
+                    <input aria-label="Renta mensual promedio (MXN)" type="number" min={5000} max={250000} step="0.01" value={rentInput} placeholder="Ej. 15000" onChange={e=>{setRentInput(e.target.value); const n=Number(e.target.value);setEconomicSegmentId(n<12000?"popular":n<24000?"media":n<=50000?"residencial":"plus")}} className="block w-full mt-1 h-12 px-4 rounded-xl bg-white border border-[#d6d2cc] text-xl font-bold tabular-nums"/>
+                  </label>
+                  <button type="button" disabled={!validRent} onClick={()=>{const n=Number(rentInput);handlePickSegmentAndLaunch(n<12000?"popular":n<24000?"media":n<=50000?"residencial":"plus",n)}} className="h-12 px-5 rounded-full bg-[#111111] text-white text-sm font-bold disabled:opacity-40 cursor-pointer">Ver cómo te ayudamos</button>
+                </div>
                 <div className="flex items-center justify-start mt-8">
                   <button
                     type="button"
-                    onClick={() => goStep(2)}
-                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-[13px] font-semibold text-[#475569] hover:text-[#0F172A] hover:bg-white cursor-pointer transition-colors"
+                    onClick={() => initialStep===3 ? onBackToIntro?.() : goStep(2)}
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-[13px] font-semibold text-[#555555] hover:text-[#111111] hover:bg-white cursor-pointer transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                     <span>Atrás</span>

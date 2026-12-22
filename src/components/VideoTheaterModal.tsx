@@ -1,16 +1,17 @@
 import React, { useEffect, useRef } from "react";
 import { Play, X } from "lucide-react";
-import { DEMO_VIDEOS, type VideoId } from "../immersiveEngine";
+import { DEMO_VIDEOS, getProfileVideos, type OperationFocus, type VideoId } from "../immersiveEngine";
 
 interface VideoTheaterModalProps {
   open: boolean;
+  focus?:OperationFocus;
   activeVideoId: VideoId;
   onSelectVideo: (videoId: VideoId) => void;
   onClose: () => void;
 }
 
 export function VideoTheaterModal({
-  open,
+  open, focus,
   activeVideoId,
   onSelectVideo,
   onClose,
@@ -48,7 +49,7 @@ export function VideoTheaterModal({
 
   if (!open) return null;
 
-  const activeVideos = DEMO_VIDEOS.filter((v) => v.id !== "cobrar");
+  const activeVideos = DEMO_VIDEOS.filter((v) => getProfileVideos(focus).includes(v.id));
   const activeVideo = activeVideos.find((v) => v.id === activeVideoId) || activeVideos[0];
 
   return (
@@ -59,13 +60,14 @@ export function VideoTheaterModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#111111]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
     >
-      <div className="bg-[#0F172A] border border-white/15 rounded-2xl max-w-[1040px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col text-white">
+      <div className="bg-[#111111] border border-white/15 rounded-2xl max-w-[1040px] w-full overflow-hidden shadow-2xl max-h-[92dvh] flex flex-col text-white">
         <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
             <h2 id="video-modal-title" className="text-[16px] sm:text-[18px] font-bold text-white truncate m-0">
               {activeVideo.title}
+              <span className="block text-xs font-normal text-white/70">Demo de producto · Caso ilustrativo</span>
             </h2>
           </div>
 

@@ -1,212 +1,42 @@
-import React, { useEffect } from "react";
-import { ArrowRight, Check, Info, MessageCircle, Scale, X } from "lucide-react";
-import { calculateRentalScenario, formatMxn } from "../deckEconomics";
+import React from "react";
+import type {OperationFocus} from "../immersiveEngine";
+import {FileCheck2,Scale,MessageSquare,Landmark,Bell,FolderOpen,ArrowRight,Info,Wallet} from "lucide-react";
+import {CHECK_PRICE,IVA_RATE,formatMxn,quotePro,roundMoney} from "../deckEconomics";
 
-interface ComparisonModalProps {
-  open: boolean;
-  agencyName: string;
-  propertyName: string;
-  monthlyRent: number;
-  onClose: () => void;
-  onShowInWhatsApp: () => void;
-  onOpenRegister: () => void;
+export function legalPriceReferences(rent:number){
+ return {liv:roundMoney(Math.max(3500,rent*.25)),avalo:roundMoney(Math.max(3300,rent*.33))};
 }
 
-export function ComparisonModal({
-  open,
-  agencyName,
-  propertyName,
-  monthlyRent,
-  onClose,
-  onShowInWhatsApp,
-  onOpenRegister,
-}: ComparisonModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  const sc = calculateRentalScenario({
-    monthlyRent,
-    ownDealsPerYear: 12,
-    referredDealsPerYear: 8,
-  });
-  const rTxt = formatMxn(sc.monthlyRent);
-  // Market reference range in Mexico for traditional legal policies (~35% to 50% of 1 month's rent)
-  const traditionalLow = Math.round(sc.monthlyRent * 0.35);
-  const traditionalHigh = Math.round(sc.monthlyRent * 0.5);
-  const agencyDisplay = agencyName === "Tu inmobiliaria" ? "tu inmobiliaria" : agencyName;
-
-  const rows = [
-    {
-      dimension: "Investigar al inquilino",
-      traditional: "5 a 10 días pidiendo aval, escrituras y PDFs por correo.",
-      tlach: "Check en minutos por WhatsApp (INE, CURP, ingresos y referencias) para que el dueño decida.",
-    },
-    {
-      dimension: `Costo (${rTxt}/mes)`,
-      traditional: `Póliza típica de ~${formatMxn(traditionalLow)} a ${formatMxn(traditionalHigh)} (35%–50% de 1 renta) más tiempo perdido.`,
-      tlach: "Tu Renta $0 anual (Check opcional $1,499.99) o Tu Renta Pro $4,899 contado con 4 Checks y Tlachito.",
-    },
-    {
-      dimension: "Cuándo cobras tu comisión",
-      traditional: "Esperas hasta firmar, entregar llaves y destrabar pagos.",
-      tlach: `Adelanto 50/50 de +${formatMxn(sc.commissionTotal)} (${formatMxn(sc.commissionSigning)} firma + ${formatMxn(sc.commissionDelivery)} llaves) sin costo con cuenta SPEI.`,
-    },
-    {
-      dimension: "Cobranza y fugas",
-      traditional: "Solo entra si hay pleito; cobrar, dar recibos y atender fugas sigue cayendo en ti.",
-      tlach: "Con cuenta SPEI (Stripe) detecta pagos, manda recibo y activa productos; si no los quieren, pagan como sea.",
-    },
-    {
-      dimension: "Tu relación con el dueño",
-      traditional: "Desgaste con el propietario por trámites lentos y seguimiento manual.",
-      tlach: "Propietario, inquilino y contrato 100% tuyos, más 10% en cierres Pro propios y referidos.",
-    },
-  ] as const;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="comparison-modal-title"
-    >
-      <div
-        className="w-full max-w-[920px] max-h-[92vh] bg-white rounded-2xl border border-[#D8DEE6] shadow-2xl overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="px-5 py-4 bg-[#0F172A] text-white flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-              <Scale className="w-4 h-4 text-[#4ADE80]" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h2
-                id="comparison-modal-title"
-                className="text-[16px] sm:text-[18px] font-extrabold tracking-tight text-white m-0 truncate"
-              >
-                Póliza jurídica tradicional vs. tlach.ai
-              </h2>
-              <div className="text-[12px] font-medium tabular-nums text-white/75 truncate mt-0.5">
-                {propertyName} ({rTxt}/mes)
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar comparativa"
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer shrink-0 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Comparison Table Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F8FAFC]">
-          <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_6px_20px_rgba(15,23,42,0.04)]">
-            {/* Desktop Column Header */}
-            <div className="hidden md:grid grid-cols-[195px_1fr_1.15fr] border-b border-[#E2E8F0] bg-[#F8FAFC] text-[12px] font-bold">
-              <div className="px-4 py-3 text-[#475569]">En la práctica</div>
-              <div className="px-4 py-3 text-[#64748B] border-l border-[#E2E8F0]">
-                Póliza jurídica tradicional
-              </div>
-              <div className="px-4 py-3 text-[#008069] bg-[#F0FDF4] border-l border-[#BBF7D0]">
-                Con tlach.ai
-              </div>
-            </div>
-
-            <div className="divide-y divide-[#ECEFF3]">
-              {rows.map((row) => (
-                <div
-                  key={row.dimension}
-                  className="grid grid-cols-1 md:grid-cols-[195px_1fr_1.15fr]"
-                >
-                  <div className="px-4 py-3 bg-[#FAFBFC] md:bg-white text-[12.5px] font-bold text-[#0F172A] flex items-center">
-                    {row.dimension}
-                  </div>
-                  <div className="px-4 py-3 md:border-l border-[#ECEFF3] text-[12.5px] leading-relaxed text-[#475569]">
-                    <span className="md:hidden block text-[10.5px] font-bold uppercase tracking-wide text-[#64748B] mb-1">
-                      Póliza jurídica tradicional
-                    </span>
-                    {row.traditional}
-                  </div>
-                  <div className="px-4 py-3 md:border-l border-[#BBF7D0] bg-[#F0FDF4]/60 text-[12.5px] leading-relaxed text-[#0F172A] font-medium flex items-start gap-2">
-                    <Check
-                      className="w-4 h-4 text-[#008069] shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <span className="md:hidden block text-[10.5px] font-bold uppercase tracking-wide text-[#008069] mb-1">
-                        Con tlach.ai
-                      </span>
-                      {row.tlach}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Transparent Legal Scope Callout (Honest & Compliant) */}
-          <div className="rounded-xl border border-[#CBD5E1] bg-white px-4 py-3.5 flex items-start gap-3">
-            <Info className="w-4 h-4 text-[#1F3A5F] shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="text-[12px] leading-relaxed text-[#334155] m-0">
-              <strong className="text-[#0F172A]">Para hablarle claro al dueño:</strong>{" "}
-              tlach.ai <strong>no es fianza, aval ni póliza jurídica</strong>. Verifica al prospecto
-              en minutos con el Check para que el propietario decida con hechos, opera cobranza e
-              incidencias en WhatsApp y, si el propietario desea agregar además una póliza legal
-              externa, puede hacerlo sin problema.
-            </p>
-          </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="px-5 py-3.5 bg-white border-t border-[#E4E7EC] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onShowInWhatsApp();
-            }}
-            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[12.5px] font-bold text-[#1F3A5F] whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <MessageCircle className="w-4 h-4 text-[#008069]" aria-hidden="true" />
-            <span>Ver respuesta en WhatsApp</span>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 px-4 rounded-xl text-[12.5px] font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
-            >
-              Volver a la demo
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenRegister();
-              }}
-              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[12.5px] font-bold whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <span>Empezar con {agencyDisplay}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+export function LegalComparisonStage({monthlyRent,focus}:{monthlyRent:number;focus?:OperationFocus}){
+ const ref=legalPriceReferences(monthlyRent);
+ const quote=quotePro(monthlyRent,1);
+ const check=roundMoney(CHECK_PRICE*(1+IVA_RATE));
+ const rows=[{label:"Liv",detail:"Póliza · 25%",value:ref.liv,color:"#9DA8B3"},{label:"Ávalo",detail:"Póliza · 33%",value:ref.avalo,color:"#9DA8B3"},{label:"Tu Renta",detail:"Check",value:check,color:"#BFA88F"},{label:"Tu Renta Pro",detail:"Anual · contado",value:quote?.gross,color:"#1F3A5F"}];
+ const max=Math.max(...rows.map(r=>r.value??0));
+ const placement=focus==="colocacion";const admin=focus==="administracion";
+ const usual=[{Icon:MessageSquare,label:"WhatsApp"},{Icon:FolderOpen,label:"Documentos"},{Icon:Scale,label:"Póliza"},...(!placement?[{Icon:Landmark,label:"Banco / Excel"}]:[])];
+ const unified=[...(!admin?[{Icon:FileCheck2,label:"Check + contrato + firma"}]:[{Icon:FolderOpen,label:"Expediente"}]),...(!placement?[{Icon:Landmark,label:"Cobros"},{Icon:Bell,label:"Incidencias"}]:[]),{Icon:MessageSquare,label:"Tlachito"}];
+ return <div className="space-y-3 legal-comparison-stage">
+   <div className="grid grid-cols-1 lg:grid-cols-[.85fr_1.15fr] gap-4">
+     <section className="rounded-2xl bg-white/85 border border-[#EBE6DF] p-5 flex flex-col justify-center gap-4">
+       <div><h2 className="font-bold text-lg m-0 mb-3">Por separado</h2>
+         <div className="grid grid-cols-2 gap-2">
+           {usual.map(({Icon,label})=><div key={label} className="border border-[#E2E8F0] bg-[#F8FAFC] rounded-xl px-3 py-3 flex gap-2 items-center text-sm font-medium text-[#475569]"><Icon size={21} className="shrink-0"/>{label}</div>)}
+         </div>
+       </div>
+       <div className="flex items-center justify-center" aria-hidden="true"><ArrowRight size={22} className="rotate-90 text-[#64748B]"/></div>
+       <div className="rounded-xl bg-[#1F3A5F] p-4 text-white"><h2 className="font-bold text-lg m-0 mb-3">Con tlach.ai</h2><div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{unified.map(({Icon,label})=><span key={label} className="inline-flex gap-2 items-center text-sm font-semibold leading-snug"><Icon size={18} className="shrink-0"/>{label}</span>)}</div></div>
+     </section>
+     <section className="rounded-2xl bg-white border border-[#EBE6DF] p-5 space-y-4">
+       <div className="flex items-baseline justify-between gap-2"><h2 className="font-bold text-lg m-0">Precios de referencia</h2><span className="text-xs text-[#64748B]">IVA incluido</span></div>
+       {rows.map(({label,detail,value,color})=><div key={label} className="space-y-1.5">
+         <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-[#111111]">{label} <span className="text-xs text-[#64748B] font-normal">· {detail}</span></span><strong className="text-lg sm:text-xl text-[#111111] tabular-nums">{value===undefined?"Por confirmar":formatMxn(value,true)}</strong></div>
+         <div className="w-full h-3 rounded-full bg-[#F1F3F5]" aria-hidden="true">{value!==undefined&&<div className="h-full rounded-full transition-all" style={{width:`${100*value/max}%`,backgroundColor:color}}/>}</div>
+       </div>)}
+       <div className="border-t border-[#ECEFF3] pt-2 text-xs text-[#475569]">Check acreditable a Pro. Pólizas sujetas a mínimos y cobertura.</div>
+     </section>
+   </div>
+   <div className="flex items-start gap-2 text-[12px] text-[#475569]"><Info size={15} className="shrink-0"/><p className="m-0">Son servicios distintos. La póliza puede contratarse aparte; tlach.ai no ofrece defensa jurídica ni garantía de pago.</p></div>
+   <p className="text-[11px] text-[#64748B] m-0">Fuentes (21/12/2026): <a className="underline" href="https://help.liv.mx/es/articles/9959863-cuanto-cuesta-y-que-incluye-la-poliza-juridica-liv" target="_blank" rel="noreferrer">Liv</a> (mín. $3,500) · <a className="underline" href="https://www.avalo.mx/blog/cuanto-cuesta-poliza-juridica-que-debe-cubrir" target="_blank" rel="noreferrer">Ávalo, Nuevo León</a> (mín. $3,300).</p>
+ </div>;
 }
