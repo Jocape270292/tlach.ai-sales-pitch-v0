@@ -48,15 +48,15 @@ export function EvidenceModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/65 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#111111]/65 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-[#E4E7EC] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col">
+      <div className="bg-white border border-[#EBE6DF] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[90dvh] flex flex-col">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-[#ECEFF3] flex items-start justify-between gap-4 shrink-0">
           <div className="min-w-0">
-            <h2 id="evidence-modal-title" className="text-[19px] font-bold text-[#0F172A] tracking-tight m-0">
+            <h2 id="evidence-modal-title" className="text-[19px] font-bold text-[#111111] tracking-tight m-0">
               {kind === "check_pdf"
-                ? `Check de Daniela Ruiz · ${propertyName}`
+                ? `Check de candidata · ${propertyName}`
                 : kind === "receipt_pdf"
                   ? `Recibo de renta · ${rTxt} MXN`
                   : `Fuga bajo el fregadero · ${propertyName}`}
@@ -67,7 +67,7 @@ export function EvidenceModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar vista previa de evidencia"
-            className="w-9 h-9 rounded-lg border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-[#E2E8F0] text-[#555555] hover:text-[#111111] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -83,8 +83,8 @@ export function EvidenceModal({
                     <ShieldCheck className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold text-[#0F172A] truncate">Daniela Ruiz Calderón</div>
-                    <div className="text-[12px] text-[#64748B]">
+                    <div className="text-[14px] font-bold text-[#111111] truncate">Sofía · Candidata</div>
+                    <div className="text-[12px] text-[#555555]">
                       Candidata para {propertyName} · Renta {rTxt}/mes
                     </div>
                   </div>
@@ -103,77 +103,77 @@ export function EvidenceModal({
                   { label: "Quién decide", value: "El propietario (nunca en automático)" },
                 ].map((row) => (
                   <div key={row.label} className="py-3 flex flex-wrap items-center justify-between gap-2">
-                    <dt className="text-[#64748B] flex items-center gap-2">
+                    <dt className="text-[#555555] flex items-center gap-2">
                       <Check className="w-4 h-4 text-[#16A34A] shrink-0" aria-hidden="true" />
                       <span>{row.label}</span>
                     </dt>
-                    <dd className="m-0 font-semibold text-[#0F172A] text-right">{row.value}</dd>
+                    <dd className="m-0 font-semibold text-[#111111] text-right">{row.value}</dd>
                   </div>
                 ))}
               </dl>
 
-              <p className="text-[12.5px] text-[#475569] m-0 leading-relaxed">
+              <p className="text-[12.5px] text-[#555555] m-0 leading-relaxed">
                 Este documento llega directo al hilo de WhatsApp de {agencyName} para que el propietario tome la
-                decisión con evidencia real — sin exigir aval, fianza ni póliza jurídica que frene el cierre.
+                decisión con la evidencia del expediente — sin exigir aval, fianza ni póliza jurídica que frene el cierre.
               </p>
             </>
           ) : kind === "receipt_pdf" ? (
             <>
-              <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0]">
+              <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#E1ECF4] border border-[#BBF7D0]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#008069] text-white flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#111111] text-white flex items-center justify-center shrink-0">
                     <Receipt className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[12px] font-semibold text-[#166534]">Transferencia SPEI acreditada</div>
-                    <div className="text-[24px] font-extrabold tracking-tight tabular-nums text-[#0F172A] leading-tight">
+                    <div className="text-[24px] font-extrabold tracking-tight tabular-nums text-[#111111] leading-tight">
                       {rTxt} MXN
                     </div>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-[11px] text-[#64748B]">Saldo del mes</div>
+                  <div className="text-[11px] text-[#555555]">Saldo del mes</div>
                   <div className="text-[20px] font-extrabold tabular-nums text-[#16A34A]">$0</div>
                 </div>
               </div>
 
               <dl className="m-0 divide-y divide-[#ECEFF3] border-y border-[#ECEFF3] text-[13.5px]">
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Medio de pago</dt>
-                  <dd className="m-0 font-semibold text-[#0F172A] text-right">
+                  <dt className="text-[#555555]">Medio de pago</dt>
+                  <dd className="m-0 font-semibold text-[#111111] text-right">
                     SPEI a CLABE asignada (Stripe)
                   </dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Folio</dt>
-                  <dd className="m-0 tabular-nums font-semibold text-[#0F172A]">TL-2026-0173</dd>
+                  <dt className="text-[#555555]">Folio</dt>
+                  <dd className="m-0 tabular-nums font-semibold text-[#111111]">TL-2026-0173</dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Propiedad</dt>
-                  <dd className="m-0 font-semibold text-[#0F172A]">{propertyName} · La Condesa</dd>
+                  <dt className="text-[#555555]">Propiedad</dt>
+                  <dd className="m-0 font-semibold text-[#111111]">{propertyName}</dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Inquilina / Administración</dt>
-                  <dd className="m-0 font-semibold text-[#0F172A]">Daniela Ruiz · {agencyName}</dd>
+                  <dt className="text-[#555555]">Inquilina / Administración</dt>
+                  <dd className="m-0 font-semibold text-[#111111]">Inquilino · {agencyName}</dd>
                 </div>
                 <div className="py-3 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Comprobante</dt>
+                  <dt className="text-[#555555]">Comprobante</dt>
                   <dd className="m-0 font-semibold text-[#16A34A]">Enviado automático por WhatsApp</dd>
                 </div>
               </dl>
 
-              <p className="text-[12.5px] text-[#475569] m-0 leading-relaxed">
-                El saldo cambia a <strong className="text-[#0F172A]">$0</strong> en cuanto el SPEI se acredita en la
+              <p className="text-[12.5px] text-[#555555] m-0 leading-relaxed">
+                El saldo cambia a <strong className="text-[#111111]">$0</strong> en cuanto el SPEI se acredita en la
                 CLABE del departamento, sin pedir capturas de pantalla ni capturar pagos a mano.
               </p>
             </>
           ) : (
             <>
-              <div className="rounded-xl overflow-hidden bg-[#0F172A] aspect-4/3">
+              <div className="rounded-xl overflow-hidden bg-[#111111] aspect-4/3">
                 {!imgFailed ? (
                   <img
                     src={leakPhoto}
-                    alt="Foto enviada por Daniela mostrando fuga de agua en tubería bajo el fregadero"
+                    alt="Foto de referencia mostrando fuga de agua en tubería bajo el fregadero"
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
                     className="w-full h-full object-cover"
@@ -187,20 +187,20 @@ export function EvidenceModal({
 
               <dl className="m-0 divide-y divide-[#ECEFF3] border-y border-[#ECEFF3] text-[13.5px]">
                 <div className="py-2.5 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Cláusula detectada en contrato</dt>
-                  <dd className="m-0 font-semibold text-[#0F172A] text-right">
+                  <dt className="text-[#555555]">Cláusula detectada en contrato</dt>
+                  <dd className="m-0 font-semibold text-[#111111] text-right">
                     Cláusula 9 · Plomería: cubre arrendador
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Estado actual</dt>
+                  <dt className="text-[#555555]">Estado actual</dt>
                   <dd className={`m-0 font-semibold text-right ${visitApproved ? "text-[#16A34A]" : "text-[#B45309]"}`}>
                     {visitApproved ? "Visita aprobada (por atender)" : "Pendiente de tu aprobación"}
                   </dd>
                 </div>
                 <div className="py-2.5 flex justify-between gap-3">
-                  <dt className="text-[#64748B]">Qué hace tu aprobación</dt>
-                  <dd className="m-0 text-[#475569] text-right">
+                  <dt className="text-[#555555]">Qué hace tu aprobación</dt>
+                  <dd className="m-0 text-[#555555] text-right">
                     Agenda al plomero; aún no marca la reparación como terminada.
                   </dd>
                 </div>
@@ -214,7 +214,7 @@ export function EvidenceModal({
                       onApproveVisit();
                       onClose();
                     }}
-                    className="px-4 py-2.5 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
                   >
                     Aprobar visita del plomero (mañana 11:00 a. m.)
                   </button>
@@ -238,7 +238,7 @@ export function EvidenceModal({
 
           {kind !== "leak_photo" && (
             <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-[#64748B]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-[#555555]">
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Así llega directo a tu WhatsApp</span>
               </span>

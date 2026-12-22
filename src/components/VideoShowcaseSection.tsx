@@ -19,7 +19,7 @@ export function VideoShowcaseSection({
     <section
       id="videos"
       aria-label="Videos reales de producto tlach.ai"
-      className="scroll-mt-16 bg-white border-y border-[#E4E7EC] py-12 lg:py-14 px-4 sm:px-6 lg:px-8"
+      className="scroll-mt-16 bg-white border-y border-[#EBE6DF] py-12 lg:py-14 px-4 sm:px-6 lg:px-8"
     >
       <div className="max-w-[1060px] mx-auto">
         {/* Centered Header */}
@@ -27,10 +27,10 @@ export function VideoShowcaseSection({
           <p className="text-[12.5px] font-semibold text-[#1F3A5F] m-0">
             Producto real · 6 demos grabados · {TOTAL_VIDEO_DURATION} en total
           </p>
-          <h2 className="text-[26px] sm:text-[34px] font-extrabold tracking-tight text-[#0F172A] leading-[1.12] mt-1.5 text-balance">
+          <h2 className="text-[26px] sm:text-[34px] font-extrabold tracking-tight text-[#111111] leading-[1.12] mt-1.5 text-balance">
             Míralo funcionando en vivo, paso a paso.
           </h2>
-          <p className="text-[14.5px] text-[#475569] leading-relaxed mt-2 m-0">
+          <p className="text-[14.5px] text-[#555555] leading-relaxed mt-2 m-0">
             Sin pantallas simuladas: recorre el producto real con subtítulos en español de la colocación al modelo de
             alianza comercial.
           </p>
@@ -39,10 +39,10 @@ export function VideoShowcaseSection({
         {/* Active Video Meta Bar */}
         <div className="mt-6 max-w-[860px] mx-auto flex flex-wrap items-baseline justify-between gap-2 pb-2.5">
           <div className="min-w-0">
-            <h3 className="text-[16px] sm:text-[18px] font-bold text-[#0F172A] tracking-tight m-0">
+            <h3 className="text-[16px] sm:text-[18px] font-bold text-[#111111] tracking-tight m-0">
               {activeVideo.title}
             </h3>
-            <p className="text-[13px] text-[#64748B] m-0 mt-0.5">{activeVideo.summary}</p>
+            <p className="text-[13px] text-[#555555] m-0 mt-0.5">{activeVideo.summary}</p>
           </div>
           <span className="text-[12.5px] font-mono tabular-nums font-semibold text-[#1F3A5F] whitespace-nowrap shrink-0">
             Duración {activeVideo.duration}
@@ -94,12 +94,12 @@ export function VideoShowcaseSection({
               >
                 <div className="flex items-center justify-between gap-1 w-full">
                   <Play
-                    className={`w-3 h-3 fill-current shrink-0 ${isCurrent ? "text-[#E2C2A6]" : "text-[#64748B]"}`}
+                    className={`w-3 h-3 fill-current shrink-0 ${isCurrent ? "text-[#E2C2A6]" : "text-[#555555]"}`}
                     aria-hidden="true"
                   />
                   <span
                     className={`font-mono tabular-nums text-[11px] font-semibold ${
-                      isCurrent ? "text-[#E2C2A6]" : "text-[#64748B]"
+                      isCurrent ? "text-[#E2C2A6]" : "text-[#555555]"
                     }`}
                   >
                     {vid.duration}

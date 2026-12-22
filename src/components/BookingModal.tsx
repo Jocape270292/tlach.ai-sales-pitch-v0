@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink, MessageCircle, X } from "lucide-react";
-import { sanitizeBookingUrl } from "../deckEconomics";
+import { sanitizeBookingUrl, priceText, type PaymentMonths } from "../deckEconomics";
 import { buildWhatsAppBookingMessage, buildWhatsAppBookingUrl } from "../immersiveEngine";
 
 interface BookingModalProps {
   open: boolean;
   onClose: () => void;
   monthlyRent: number;
+  proPaymentMonths?: PaymentMonths;
   ownDealsPerYear: number;
   referredDealsPerYear: number;
   carteraCustomized?: boolean;
@@ -18,14 +19,14 @@ interface BookingModalProps {
 
 const PLAN_OPTIONS = [
   {
-    id: "Tu Renta ($0)",
-    title: "Tu Renta · $0 anual",
+    id: "Tu Renta",
+    title: "Tu Renta",
     detail: "Expediente digital · CLABE SPEI o pago libre",
   },
   {
-    id: "Tu Renta Pro ($4,899)",
-    title: "Tu Renta Pro · $4,899/año",
-    detail: "Hasta 4 Checks + Tlachito + 10% kickback",
+    id: "Tu Renta Pro",
+    title: "Tu Renta Pro",
+    detail: "Tlachito ilimitado · conciliación y notificaciones",
   },
 ] as const;
 
@@ -33,6 +34,7 @@ export function BookingModal({
   open,
   onClose,
   monthlyRent,
+  proPaymentMonths = 1,
   ownDealsPerYear,
   referredDealsPerYear,
   carteraCustomized,
@@ -84,7 +86,7 @@ export function BookingModal({
     agencyName: agencyInput.trim() || agencyName,
     email: emailInput.trim(),
     propertyName,
-    selectedPlan,
+    selectedPlan: selectedPlan === "Tu Renta Pro" ? selectedPlan + " · " + priceText(monthlyRent,proPaymentMonths) : selectedPlan,
     phone: phoneInput,
     monthlyRent,
     ownDealsPerYear,
@@ -118,20 +120,20 @@ export function BookingModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#111111]/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-[#E4E7EC] rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <div className="bg-white border border-[#EBE6DF] rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#ECEFF3]">
           <div>
-            <h2 id="booking-modal-title" className="text-[20px] font-bold text-[#0F172A] tracking-tight m-0">
-              Empieza gratis con tu primera renta
+            <h2 id="booking-modal-title" className="text-[20px] font-bold text-[#111111] tracking-tight m-0">
+              Registra tu primera renta
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar modal de registro"
-            className="w-9 h-9 rounded-lg border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-[#E2E8F0] text-[#555555] hover:text-[#111111] hover:bg-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -150,7 +152,7 @@ export function BookingModal({
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder="Ej. Mariana López"
                 aria-invalid={attemptedSubmit && !hasName}
-                className={`w-full h-10 px-3 rounded-lg border text-[13.5px] text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1F3A5F] ${
+                className={`w-full h-10 px-3 rounded-lg border text-[13.5px] text-[#111111] focus-visible:outline-2 focus-visible:outline-[#1F3A5F] ${
                   attemptedSubmit && !hasName ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#CBD5E1]"
                 }`}
               />
@@ -166,7 +168,7 @@ export function BookingModal({
                 onChange={(e) => setAgencyInput(e.target.value)}
                 placeholder="Ej. Condesa Homes"
                 aria-invalid={attemptedSubmit && !hasAgency}
-                className={`w-full h-10 px-3 rounded-lg border text-[13.5px] text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1F3A5F] ${
+                className={`w-full h-10 px-3 rounded-lg border text-[13.5px] text-[#111111] focus-visible:outline-2 focus-visible:outline-[#1F3A5F] ${
                   attemptedSubmit && !hasAgency ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#CBD5E1]"
                 }`}
               />
@@ -185,14 +187,14 @@ export function BookingModal({
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="nombre@tuinmobiliaria.mx"
                 aria-invalid={attemptedSubmit && !hasValidEmail}
-                className={`w-full h-10 px-3 rounded-lg border text-[13.5px] text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1F3A5F] ${
+                className={`w-full h-10 px-3 rounded-lg border text-[13.5px] text-[#111111] focus-visible:outline-2 focus-visible:outline-[#1F3A5F] ${
                   attemptedSubmit && !hasValidEmail ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#CBD5E1]"
                 }`}
               />
             </div>
             <div>
               <label htmlFor="bk-phone" className="block text-[12px] font-semibold text-[#334155] mb-1">
-                Tu WhatsApp <span className="font-normal text-[#64748B]">(opcional)</span>
+                Tu WhatsApp <span className="font-normal text-[#555555]">(opcional)</span>
               </label>
               <input
                 id="bk-phone"
@@ -200,7 +202,7 @@ export function BookingModal({
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="Ej. 52 55 1234 5678"
-                className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-[13px] tabular-nums text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1F3A5F]"
+                className="w-full h-10 px-3 rounded-lg border border-[#CBD5E1] text-[13px] tabular-nums text-[#111111] focus-visible:outline-2 focus-visible:outline-[#1F3A5F]"
               />
             </div>
           </div>
@@ -222,11 +224,11 @@ export function BookingModal({
                     className={`p-3 rounded-xl border text-left cursor-pointer ${
                       selected
                         ? "bg-[#1F3A5F] border-[#1F3A5F] text-white"
-                        : "bg-white border-[#CBD5E1] text-[#0F172A] hover:bg-[#F8FAFC]"
+                        : "bg-white border-[#CBD5E1] text-[#111111] hover:bg-[#F8FAFC]"
                     }`}
                   >
-                    <div className="text-[13px] font-bold leading-snug">{plan.title}</div>
-                    <div className={`text-[11.5px] mt-0.5 ${selected ? "text-white/85" : "text-[#64748B]"}`}>
+                    <div className="text-[13px] font-bold leading-snug">{plan.id === "Tu Renta Pro" ? plan.title + " · " + priceText(monthlyRent,proPaymentMonths) : plan.title}</div>
+                    <div className={`text-[11.5px] mt-0.5 ${selected ? "text-white/85" : "text-[#555555]"}`}>
                       {plan.detail}
                     </div>
                   </button>
@@ -235,7 +237,7 @@ export function BookingModal({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-[12.5px] text-[#14532D] leading-relaxed">
+          <div className="p-3.5 rounded-xl bg-[#E1ECF4] border border-[#BBF7D0] text-[12.5px] text-[#14532D] leading-relaxed">
             <div className="font-semibold text-[#166534] mb-1">Mensaje listo para WhatsApp</div>
             <p className="m-0 text-[12px] tabular-nums text-[#1E293B]">{summaryText}</p>
           </div>
@@ -256,7 +258,7 @@ export function BookingModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setWaLaunched(true)}
-                className="w-full h-11 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="w-full h-11 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 <span>Enviar por WhatsApp</span>
@@ -265,7 +267,7 @@ export function BookingModal({
             ) : (
               <button
                 type="submit"
-                className="w-full h-11 rounded-xl bg-[#008069] hover:bg-[#016B58] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full h-11 rounded-xl bg-[#111111] hover:bg-[#1F3A5F] text-white text-[13.5px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 <span>Enviar por WhatsApp</span>
@@ -273,7 +275,7 @@ export function BookingModal({
             )}
 
             {waLaunched && (
-              <p className="text-[12px] font-semibold text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] px-3 py-2 rounded-lg m-0">
+              <p className="text-[12px] font-semibold text-[#166534] bg-[#E1ECF4] border border-[#BBF7D0] px-3 py-2 rounded-lg m-0">
                 Listo, abrimos WhatsApp con tu mensaje. También puedes copiarlo aquí abajo.
               </p>
             )}

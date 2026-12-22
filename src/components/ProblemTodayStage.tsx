@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import React, { useState } from "react";
+import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { formatMxn } from "../deckEconomics";
 import {
@@ -11,86 +11,34 @@ import {
 interface ProblemTodayStageProps {
   focus?: OperationFocus;
   monthlyRent?: number;
+  managedProperties?:number;
   monthlyRentalsOperated?: number;
 }
 
 const KEYNOTE_EASE = [0.22, 1, 0.36, 1] as const;
 
-function AnimatedCardMetric({
-  card,
-  delayMs,
-}: {
-  card: ProblemTodayCard;
-  delayMs: number;
-}) {
-  const prefersReduced = useReducedMotion();
+function AnimatedCardMetric({card}: {card: ProblemTodayCard; delayMs: number}) {
   const target = card.animateNumber;
-  const [displayValue, setDisplayValue] = useState<number>(
-    prefersReduced || target === undefined ? (target ?? 0) : 0
-  );
-
-  useEffect(() => {
-    if (target === undefined) return;
-    if (prefersReduced) {
-      setDisplayValue(target);
-      return;
-    }
-
-    let rafId = 0;
-    let startTime: number | null = null;
-    const durationMs = 760;
-
-    const timeoutId = window.setTimeout(() => {
-      const tick = (now: number) => {
-        if (startTime === null) startTime = now;
-        const progress = Math.min(1, (now - startTime) / durationMs);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        setDisplayValue(Math.round(target * eased));
-        if (progress < 1) {
-          rafId = window.requestAnimationFrame(tick);
-        }
-      };
-      rafId = window.requestAnimationFrame(tick);
-    }, delayMs);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [target, delayMs, prefersReduced]);
-
-  if (target === undefined) {
-    return <>{card.metricText}</>;
-  }
-
-  if (card.animateCurrency) {
-    return <>{formatMxn(displayValue)}</>;
-  }
-
-  return (
-    <>
-      {card.animatePrefix ?? ""}
-      {displayValue}
-      {card.animateSuffix ?? ""}
-    </>
-  );
+  if (target === undefined) return <>{card.metricText}</>;
+  if (card.animateCurrency) return <>{formatMxn(target)}</>;
+  return <>{card.animatePrefix ?? ""}{target}{card.animateSuffix ?? ""}</>;
 }
 
 export function ProblemTodayStage({
   focus,
   monthlyRent,
-  monthlyRentalsOperated,
+  managedProperties, monthlyRentalsOperated,
 }: ProblemTodayStageProps) {
   const content = getProblemTodayContent(focus, {
     monthlyRent,
-    monthlyRentalsOperated,
+    managedProperties, monthlyRentalsOperated,
   });
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   return (
     <div className="space-y-3">
       {/* Animated Live-Metrics Pain Stage */}
-      <div className="divide-y divide-[#ECEFF3] rounded-2xl bg-white border border-[#E4E7EC] shadow-[0_14px_36px_rgba(15,23,42,0.06)] overflow-hidden">
+      <div className="divide-y divide-[#ECEFF3] rounded-2xl bg-white border border-[#EBE6DF] shadow-[0_14px_36px_rgba(15,23,42,0.06)] overflow-hidden">
         {content.cards.map((card, idx) => {
           const isSelected = focusedIndex === idx;
           const isDimmed = focusedIndex !== null && focusedIndex !== idx;
@@ -113,7 +61,7 @@ export function ProblemTodayStage({
                 <div className="text-[22px] sm:text-[25px] font-extrabold text-[#B91C1C] tabular-nums tracking-[-0.03em] leading-none">
                   <AnimatedCardMetric card={card} delayMs={Math.round(delaySec * 1000) + 80} />
                 </div>
-                <div className="text-[11.5px] font-semibold text-[#64748B] mt-1">
+                <div className="text-[11.5px] font-semibold text-[#555555] mt-1">
                   {card.metricUnit}
                 </div>
                 <div
@@ -135,10 +83,10 @@ export function ProblemTodayStage({
 
               {/* Human Operational Copy */}
               <div className="min-w-0 flex-1">
-                <h2 className="text-[15px] sm:text-[15.5px] font-extrabold text-[#0F172A] tracking-tight leading-snug mb-0.5">
+                <h2 className="text-[15px] sm:text-[15.5px] font-extrabold text-[#111111] tracking-tight leading-snug mb-0.5">
                   {card.title}
                 </h2>
-                <p className="text-[13px] sm:text-[13.5px] text-[#475569] leading-snug">
+                <p className="text-[13px] sm:text-[13.5px] text-[#555555] leading-snug">
                   {card.detail}
                 </p>
               </div>
@@ -166,12 +114,12 @@ export function ProblemTodayStage({
               <span className="text-[12px] font-semibold text-[#94A3B8] line-through decoration-[#DC2626]/60">
                 {item.before}
               </span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#008069] shrink-0" aria-hidden="true" />
-              <span className="text-[13.5px] font-extrabold text-[#008069] tracking-tight">
+              <ArrowRight className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" aria-hidden="true" />
+              <span className="text-[13.5px] font-extrabold text-[#1F3A5F] tracking-tight">
                 {item.after}
               </span>
             </div>
-            <div className="text-[11.5px] font-medium text-[#475569] mt-0.5">{item.note}</div>
+            <div className="text-[11.5px] font-medium text-[#555555] mt-0.5">{item.note}</div>
           </motion.div>
         ))}
       </motion.div>

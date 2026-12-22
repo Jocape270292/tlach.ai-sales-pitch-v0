@@ -18,6 +18,8 @@ import {
   Sticker,
   Video,
 } from "lucide-react";
+import { TodayInbox } from "./TodayInbox";
+import type { OperationFocus } from "../immersiveEngine";
 import { formatMxn } from "../deckEconomics";
 import {
   type ChatBubbleButton,
@@ -31,6 +33,8 @@ import {
 import leakPhoto from "../assets/images/fuga_fregadero_evidencia_1797823390353.jpg";
 
 interface WhatsAppPhoneProps {
+  todayMode?: boolean;
+  operationFocus?: OperationFocus;
   messages: ChatMessage[];
   propertyName: string;
   monthlyRent: number;
@@ -107,6 +111,7 @@ function IOSStatusIcons() {
 }
 
 export function WhatsAppPhone({
+  todayMode=false, operationFocus,
   messages,
   propertyName,
   monthlyRent,
@@ -224,6 +229,7 @@ export function WhatsAppPhone({
         </div>
       )}
 
+      {todayMode ? <TodayInbox focus={operationFocus}/> : <>
       {/* Exact WhatsApp for iOS Light Navigation Bar */}
       <div className="bg-[#F6F6F6]/96 backdrop-blur-md text-[#111B21] px-2.5 py-[7px] flex items-center justify-between gap-2 shrink-0 border-b border-[#DCDCE0] relative z-10">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -645,6 +651,7 @@ export function WhatsAppPhone({
         )}
       </form>
 
+      </>}
       {/* Authentic iOS Home Indicator Bar */}
       {!fillMobile && (
         <div className="bg-[#F6F6F6] pb-2 pt-1.5 flex justify-center shrink-0 relative z-10" aria-hidden="true">
@@ -670,7 +677,7 @@ export function WhatsAppPhone({
 
   if (fillMobile) {
     return (
-      <section aria-label="Simulador interactivo de Tlachito en WhatsApp" className="w-full h-full flex flex-col">
+      <section aria-label={todayMode ? "Conversaciones y notificaciones de tu operación hoy" : "Simulador interactivo de Tlachito en WhatsApp"} className="w-full h-full flex flex-col">
         {phoneScreen}
       </section>
     );
@@ -678,7 +685,7 @@ export function WhatsAppPhone({
 
   return (
     <section
-      aria-label="iPhone 18 Pro Max con simulador interactivo de Tlachito en WhatsApp"
+      aria-label={todayMode ? "iPhone · conversaciones y notificaciones de hoy" : "iPhone 18 Pro Max con simulador interactivo de Tlachito en WhatsApp"}
       className="relative w-full max-w-[396px] h-full max-h-[754px] mx-auto px-[3.5px]"
     >
       {/* Left Rail Sculpted Natural Titanium Buttons: Action + Volume Up + Volume Down */}
