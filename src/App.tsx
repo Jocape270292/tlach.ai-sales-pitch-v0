@@ -50,6 +50,10 @@ import {
 import { RentEditor } from "./components/RentEditor";
 import { ProfileSwitcher, type ProfileVolumes } from "./components/ProfileSwitcher";
 import { ProductVideoStage } from "./components/ProductVideoStage";
+import {
+  isColocacionSyncMessageId,
+  resolveColocacionStateAtTime,
+} from "./scenes/colocacionTimeline";
 import { PlayableConsole } from "./components/PlayableConsole";
 import { WhatsAppPhone } from "./components/WhatsAppPhone";
 import { EvidenceModal } from "./components/EvidenceModal";
@@ -102,6 +106,7 @@ export default function App() {
   const [hasEnteredDemo, setHasEnteredDemo] = useState<boolean>(() => !introOpen);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [pitchSlide, setPitchSlide] = useState<PitchSlideIndex>(0);
+  const [colocacionTimeSec, setColocacionTimeSec] = useState<number>(0);
   const [personalizedChapters,setPersonalizedChapters]=useState<Partial<Record<PitchSlideIndex,boolean>>>({});
   const [planMode,setPlanMode]=useState<PlanPreviewMode>("basic");
   const [mobileTab, setMobileTab] = useState<"pitch" | "whatsapp">("pitch");
@@ -124,7 +129,7 @@ export default function App() {
   }, [chapters, pitchSlide]);
 
   const currentChapter=chapters[activeChapterIdx];
-  const productVideoChapter=[1,3,4,5].includes(pitchSlide);
+  const productVideoChapter=[3,4,5].includes(pitchSlide);
   const currentVideo=productVideoChapter?DEMO_VIDEOS.find(v=>v.id===currentChapter.videoId):undefined;
   const showProductVideo=Boolean(currentVideo&&!personalizedChapters[pitchSlide]);
   const openPersonalizedChapter=()=>{setPersonalizedChapters(prev=>({...prev,[pitchSlide]:true}));setMobileTab("pitch");};
@@ -164,6 +169,39 @@ export default function App() {
     const summaryBeat = buildUserOperationSummaryBeat(stateRef.current);
     setState((prev) => applySceneBeatState(prev, summaryBeat, nowClock()));
   }, [intakeOpen, pitchSlide]);
+
+  const colocacionTimeRef = useRef<number>(colocacionTimeSec);
+  colocacionTimeRef.current = colocacionTimeSec;
+  const lastColocBeatIdRef = useRef<string>("");
+
+  const applyColocacionSnapshot = useCallback((nextSec: number, force = false) => {
+    const clamped = Math.max(0, nextSec);
+    setColocacionTimeSec(clamped);
+    const snap = resolveColocacionStateAtTime(stateRef.current, clamped);
+    if (!force && lastColocBeatIdRef.current === snap.beat.id) return;
+    lastColocBeatIdRef.current = snap.beat.id;
+    setIsTyping(false);
+    setState((prev) => {
+      const preserved = prev.messages.filter(
+        (m) => m.id !== "msg-1" && m.id !== "msg-2" && !isColocacionSyncMessageId(m.id)
+      );
+      return {
+        ...prev,
+        islandStatus: snap.islandStatus,
+        placementStep: snap.panelStep,
+        checkUnlocked: snap.checkUnlocked,
+        placementCompleted: snap.placementCompleted,
+        messages: [...snap.messages, ...preserved],
+      };
+    });
+  }, []);
+
+  // Hydrate unified Colocación chat whenever entering Colocación or changing its rent/property
+  useEffect(() => {
+    if (introOpen || intakeOpen || pitchSlide !== 1) return;
+    lastColocBeatIdRef.current = "";
+    applyColocacionSnapshot(colocacionTimeRef.current, true);
+  }, [introOpen, intakeOpen, pitchSlide, state.monthlyRent, state.propertyName, state.agencyName, applyColocacionSnapshot]);
 
   // Close objections popover on outside click or Escape
   useEffect(() => {
@@ -250,7 +288,7 @@ export default function App() {
   }, []);
 
   useEffect(()=>{
-    if(mobileTab!=="whatsapp" || pitchSlide===0||pitchSlide===2||pitchSlide===6||pitchSlide===7) return;
+    if(mobileTab!=="whatsapp" || pitchSlide===0||pitchSlide===1||pitchSlide===2||pitchSlide===6||pitchSlide===7) return;
     const videoId=chaptersRef.current.find(c=>c.slide===pitchSlide)?.videoId;
     if(videoId==="cobrar"){handleCobrarEvent("spei-step-0");handleCobrarEvent("spei-step-1");handleCobrarEvent("spei-step-2");}
     else if(videoId){const beats=buildPersonalizedJourneyBeats(stateRef.current,videoId);if(beats.length)handleVideoTime(videoId,beats[beats.length-1].atSec);}
@@ -418,14 +456,20 @@ export default function App() {
         const updated=updateScenarioState(prev,patch);
         if(patch.monthlyRent!==undefined && updated.monthlyRent!==prev.monthlyRent){
           firedSyncBeatsRef.current.clear();
+          lastColocBeatIdRef.current = "";
           const base=buildCaseStudyInitialState(updated,nowClock());
           const rent=updated.monthlyRent;
-          return {...updated, economicSegmentId:rent<12000?"popular":rent<24000?"media":rent<=50000?"residencial":"plus",propertyName:base.propertyName,islandStatus:base.islandStatus,messages:[...base.messages,...updated.messages.filter(m=>m.conversation==="operation"&&m.operationSummary)],messageSeq:Math.max(updated.messageSeq,base.messageSeq),checkUnlocked:false,paymentSettled:false,receiptUnlocked:false,visitApproved:false,incidentReported:false,leakUnlocked:false,placementStep:0,placementCompleted:false};
+          const preservedOps = updated.messages.filter(m=>m.conversation==="operation"&&m.operationSummary);
+          if (pitchSlide === 1) {
+            const snap = resolveColocacionStateAtTime({...updated, propertyName: base.propertyName}, colocacionTimeRef.current);
+            return {...updated, economicSegmentId:rent<12000?"popular":rent<24000?"media":rent<=50000?"residencial":"plus",propertyName:base.propertyName,islandStatus:snap.islandStatus,messages:[...snap.messages,...preservedOps],messageSeq:Math.max(updated.messageSeq,base.messageSeq),checkUnlocked:snap.checkUnlocked,paymentSettled:false,receiptUnlocked:false,visitApproved:false,incidentReported:false,leakUnlocked:false,placementStep:snap.panelStep,placementCompleted:snap.placementCompleted};
+          }
+          return {...updated, economicSegmentId:rent<12000?"popular":rent<24000?"media":rent<=50000?"residencial":"plus",propertyName:base.propertyName,islandStatus:base.islandStatus,messages:[...base.messages,...preservedOps],messageSeq:Math.max(updated.messageSeq,base.messageSeq),checkUnlocked:false,paymentSettled:false,receiptUnlocked:false,visitApproved:false,incidentReported:false,leakUnlocked:false,placementStep:0,placementCompleted:false};
         }
         return updated;
       });
     },
-    [clearTimers]
+    [clearTimers, pitchSlide]
   );
 
   const volumesRef=useRef<ProfileVolumes>({closings:lead.closings,portfolio:lead.portfolio});
@@ -456,8 +500,25 @@ export default function App() {
       ...scenarioByFocus.current[focus],
     });
     const nextState=buildCaseStudyInitialState(next,time);
-    setState(nextState);
-    if(nextSlide===6){postedUserSummaryRef.current=true;setState(applySceneBeatState(nextState,buildUserOperationSummaryBeat(nextState),time));}
+    lastColocBeatIdRef.current = "";
+    if(nextSlide===1){
+      const snap=resolveColocacionStateAtTime(nextState,colocacionTimeRef.current);
+      lastColocBeatIdRef.current=snap.beat.id;
+      setState({
+        ...nextState,
+        islandStatus:snap.islandStatus,
+        placementStep:snap.panelStep,
+        checkUnlocked:snap.checkUnlocked,
+        placementCompleted:snap.placementCompleted,
+        messages:snap.messages,
+      });
+    } else if(nextSlide===6){
+      setState(nextState);
+      postedUserSummaryRef.current=true;
+      setState(applySceneBeatState(nextState,buildUserOperationSummaryBeat(nextState),time));
+    } else {
+      setState(nextState);
+    }
   };
   
   const handleCompleteIntake = useCallback(
@@ -467,6 +528,8 @@ export default function App() {
       scenarioByFocus.current={};
       clearTimers();
       firedSyncBeatsRef.current.clear();
+      lastColocBeatIdRef.current = "";
+      setColocacionTimeSec(0);
       postedUserSummaryRef.current = false;
       setPlanMode("basic");
       setPersonalizedChapters({});
@@ -541,6 +604,8 @@ export default function App() {
       time,
     });
     setState(buildCaseStudyInitialState(fresh, time));
+    lastColocBeatIdRef.current = "";
+    setColocacionTimeSec(0);
     setIntroOpen(true);setHasEnteredDemo(false);setIntakeOpen(false);setPersonalizedChapters({});
     setPitchSlide(0);
   }, [clearTimers]);
@@ -707,6 +772,9 @@ export default function App() {
                   onVideoReplay={handleVideoReplay}
                   onOpenEvidence={setActiveEvidence}
                   onOpenVideo={openChapterVideo}
+                  onOpenLegacyVideo={handlePlayVideo}
+                  colocacionTimeSec={colocacionTimeSec}
+                  onColocacionTime={(sec) => applyColocacionSnapshot(sec)}
                   onOpenSummary={() => setSummaryOpen(true)}
                   onOpenRegister={() => setRegisterOpen(true)}
                   onUpdateCartera={(patch) =>
@@ -895,6 +963,9 @@ export default function App() {
                       onVideoReplay={handleVideoReplay}
                       onOpenEvidence={setActiveEvidence}
                           onOpenVideo={openChapterVideo}
+                      onOpenLegacyVideo={handlePlayVideo}
+                      colocacionTimeSec={colocacionTimeSec}
+                      onColocacionTime={(sec) => applyColocacionSnapshot(sec)}
                       onOpenSummary={() => setSummaryOpen(true)}
                       onOpenRegister={() => setRegisterOpen(true)}
                       onSwitchToWhatsApp={() => {

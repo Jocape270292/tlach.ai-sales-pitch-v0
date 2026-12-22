@@ -83,7 +83,7 @@ export function EvidenceModal({
                     <ShieldCheck className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold text-[#111111] truncate">Sofía · Candidata</div>
+                    <div className="text-[14px] font-bold text-[#111111] truncate">Sofía Méndez · Candidata</div>
                     <div className="text-[12px] text-[#555555]">
                       Candidata para {propertyName} · Renta {rTxt}/mes
                     </div>

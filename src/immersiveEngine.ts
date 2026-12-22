@@ -1,5 +1,6 @@
 import { calculateRentalScenario, clampNumber, roundMoney, DEFAULT_RENT, formatMxn, priceText, fullPriceText, normalizePaymentMonths, type PaymentMonths } from "./deckEconomics";
 import { getTlachitoReply, type TlachitoAction } from "./tlachitoDemo";
+import { buildColocacionTimeline } from "./scenes/colocacionTimeline";
 
 export type ScrollSectionId = "hero" | "colocacion" | "cobrar" | "atender" | "preguntas";
 export type VideoId = "colocacion" | "cobrar" | "atender" | "planes" | "financiamientos" | "alianza";
@@ -2048,13 +2049,29 @@ export function buildPersonalizedJourneyBeats(state: ImmersiveState, videoId: Vi
  const rent=formatMxn(sc.monthlyRent);
  const id=(label:string, n:number)=>`live-${videoId}-${n}`;
  const make=(n:number, label:string, side:SceneBeat["side"], text:string, extra:Partial<SceneBeat>={}):VideoSyncBeat=>({id:id(label,n),atSec:n*4, markerLabel:label,delayMs:0,side,text,...extra});
- if(videoId==="colocacion") return [
-   make(0,"Candidato","out",`Tlachito, Sofía quiere rentar ${reference} por ${rent} al mes. ¿Le mandas la liga?`),
-   make(1,"Documentos","in", "Le envié el enlace para cargar identificación, comprobantes y referencias desde su celular. Todo queda en el expediente.",{islandStatus:"Documentos en la propia ficha"}),
-   make(2,"Check","in",`El Check reúne la evidencia para esta renta de ${rent}. El propietario toma la decisión; no aprobamos automáticamente.`,{attachment:{kind:"check_pdf",title:"Check_Candidata.pdf",subtitle:`Renta de referencia · ${rent}/mes`,meta:"Identidad · Ingresos · Referencias"},stagePatch:{checkUnlocked:true,placementStep:2}}),
-   make(3,"Contrato y firma","in",`Con el visto bueno del propietario, el contrato de ${rent}/mes se envía a ambas partes para firma electrónica y conservación NOM-151.`,{islandStatus:"Contrato y firma"}),
-   make(4,"Entrega","in",`La entrega de llaves queda programada. El contrato y los documentos de ${reference} quedan disponibles para administrarla.`,{islandStatus:"Renta lista para operar",stagePatch:{placementCompleted:true,placementStep:5}})
- ];
+ if(videoId==="colocacion") {
+   const timeline = buildColocacionTimeline(state);
+   return timeline.map((beat) => {
+     const lastMsg = beat.whatsappMessages[beat.whatsappMessages.length - 1];
+     return {
+       id: `live-colocacion-${beat.index}`,
+       atSec: beat.startSec,
+       markerLabel: beat.markerLabel,
+       delayMs: 0,
+       side: lastMsg.side,
+       text: lastMsg.text,
+       cardTitle: lastMsg.cardTitle,
+       cardLines: lastMsg.cardLines,
+       attachment: lastMsg.attachment,
+       islandStatus: beat.islandStatus,
+       stagePatch: {
+         placementStep: beat.panelStep,
+         checkUnlocked: beat.checkUnlocked,
+         placementCompleted: beat.placementCompleted,
+       },
+     };
+   });
+ }
  if(videoId==="atender") return [
    make(0,"Reporte","in",`El inquilino de ${reference} reportó una fuga bajo el fregadero. La renta de esta propiedad es de ${rent}/mes.`,{attachment:{kind:"leak_photo",title:"Foto · Fuga bajo el fregadero",subtitle:"Vista del reporte de incidencia",meta:"Revisar responsable según contrato"},stagePatch:{incidentReported:true,leakUnlocked:true}}),
    make(1,"Contrato","in","Revisé el contrato del ejemplo: esta reparación de plomería corresponde al propietario. Te muestro la cláusula y la propuesta de visita.",{islandStatus:"Validando responsable"}),

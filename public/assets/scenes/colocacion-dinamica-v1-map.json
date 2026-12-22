@@ -1,0 +1,65 @@
+{
+  "version": "1.0.0",
+  "sceneId": "colocacion-dinamica-v1",
+  "durationSec": 42.0,
+  "vttPath": "/assets/scenes/colocacion-dinamica-v1.vtt",
+  "rentIndependentNarration": true,
+  "beats": [
+    {
+      "id": "candidato_alta",
+      "index": 0,
+      "startSec": 0,
+      "endSec": 5.4,
+      "label": "Candidata",
+      "panelStep": 1
+    },
+    {
+      "id": "enlace_visible",
+      "index": 1,
+      "startSec": 5.4,
+      "endSec": 11.0,
+      "label": "Enlace",
+      "panelStep": 2
+    },
+    {
+      "id": "documentos_recibidos",
+      "index": 2,
+      "startSec": 11.0,
+      "endSec": 16.6,
+      "label": "Documentos",
+      "panelStep": 2
+    },
+    {
+      "id": "check_listo",
+      "index": 3,
+      "startSec": 16.6,
+      "endSec": 23.0,
+      "label": "Check",
+      "panelStep": 2
+    },
+    {
+      "id": "contrato_firmado",
+      "index": 4,
+      "startSec": 23.0,
+      "endSec": 29.2,
+      "label": "Firma 2/2",
+      "panelStep": 3
+    },
+    {
+      "id": "nom151_constancia",
+      "index": 5,
+      "startSec": 29.2,
+      "endSec": 34.8,
+      "label": "NOM-151",
+      "panelStep": 3
+    },
+    {
+      "id": "entrega_confirmada",
+      "index": 6,
+      "startSec": 34.8,
+      "endSec": 42.0,
+      "label": "Entrega y renta",
+      "panelStep": 5
+    }
+  ]
+}

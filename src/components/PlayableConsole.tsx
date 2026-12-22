@@ -34,6 +34,7 @@ import { PersonalizedJourney } from "./PersonalizedJourney";
 import { personalizedProperty } from "../immersiveEngine";
 import { CobrarInteractiveStage } from "./CobrarInteractiveStage";
 import { ProblemTodayStage } from "./ProblemTodayStage";
+import { ColocacionProductStage } from "./ColocacionProductStage";
 
 interface PlayableConsoleProps {
   state: ImmersiveState;
@@ -53,6 +54,9 @@ interface PlayableConsoleProps {
   onVideoReplay: (videoId: VideoId) => void;
   onOpenEvidence: (kind: EvidenceKind) => void;
   onOpenVideo: (videoId?: VideoId) => void;
+  onOpenLegacyVideo?: (videoId: VideoId) => void;
+  colocacionTimeSec?: number;
+  onColocacionTime?: (nextSec: number) => void;
   onOpenSummary: () => void;
   onOpenRegister: () => void;
   onSwitchToWhatsApp?: () => void;
@@ -101,6 +105,9 @@ export function PlayableConsole({
   onVideoReplay,
   onOpenEvidence,
   onOpenVideo,
+  onOpenLegacyVideo,
+  colocacionTimeSec = 0,
+  onColocacionTime,
   onOpenSummary,
   onOpenRegister,
   onSwitchToWhatsApp,
@@ -166,7 +173,9 @@ export function PlayableConsole({
   const actSubtitle =
     pitchSlide === 0
       ? problemTodayLive.subtitle
-      : pitchSlide === 7 ? `Comparación para una renta de ${userRentTxt}/mes.` : pitchSlide === 2 ? `Renta mensual: ${userRentTxt}` : pitchSlide === 6
+      : pitchSlide === 1
+        ? `${personalizedProperty(state)} · ${userRentTxt}/mes`
+        : pitchSlide === 7 ? `Comparación para una renta de ${userRentTxt}/mes.` : pitchSlide === 2 ? `Renta mensual: ${userRentTxt}` : pitchSlide === 6
         ? `${activeOrgLabel}${activeSegmentLabel ? ` · ${activeSegmentLabel}` : ""} · ${state.operationFocus==="colocacion"?monthlyOps+" cierres al mes":(state.operationFocus==="ambas"?state.monthlyRentalsOperated+" cierres al mes · ":"")+monthlyOps+" propiedades administradas"}.`
          : pitchSlide === 3 ? `Renta mensual: ${userRentTxt}` : "";
 
@@ -263,12 +272,24 @@ export function PlayableConsole({
               )}
             </div>
 
-            {/* SLIDE 0: PAIN TODAY; SLIDE 3: COBRAR; SLIDES 1,4,5: REAL VIDEO WITH VOICE */}
+            {/* SLIDE 0: PAIN TODAY; SLIDE 1: DYNAMIC COLOCACIÓN; SLIDE 3: COBRAR; SLIDES 4,5: JOURNEY */}
             {pitchSlide === 0 ? (
               <ProblemTodayStage
                 focus={state.operationFocus}
                 monthlyRent={state.monthlyRent}
                 managedProperties={state.managedProperties} monthlyRentalsOperated={state.monthlyRentalsOperated}
+              />
+            ) : pitchSlide === 1 ? (
+              <ColocacionProductStage
+                state={state}
+                timeSec={colocacionTimeSec}
+                soundEnabled={soundEnabled}
+                onToggleSound={onToggleSound}
+                onTimeChange={(sec) => onColocacionTime?.(sec)}
+                onOpenEvidence={onOpenEvidence}
+                onOpenLegacyVideo={
+                  onOpenLegacyVideo ? () => onOpenLegacyVideo("colocacion") : undefined
+                }
               />
             ) : pitchSlide === 3 ? (
               <CobrarInteractiveStage key={state.monthlyRent}
